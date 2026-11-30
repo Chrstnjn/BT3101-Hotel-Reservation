@@ -3,6 +3,8 @@
     @GuestID INT,
     @RoomID INT,                    -- primary (first) room
     @RoomIDs VARCHAR(500),          -- all rooms, e.g. '12,5,9'
+    @ValidIDType VARCHAR(50) = NULL,
+    @ValidIDNumber VARCHAR(50) = NULL,
     @CheckInDate DATETIME,
     @CheckOutDate DATETIME,
     @NumberOfGuests INT,
@@ -54,11 +56,11 @@ BEGIN
     BEGIN TRANSACTION;
 
     INSERT INTO Reservations
-        (GuestID, RoomID, CheckInDate, CheckOutDate, NumberOfGuests,
-         TotalNights, RatePerNight, TotalPrice, Status, PaymentDueDate)
+        (GuestID, RoomID, ValidIDType, ValidIDNumber, CheckInDate, CheckOutDate,
+         NumberOfGuests, TotalNights, RatePerNight, TotalPrice, Status, PaymentDueDate)
     VALUES
-        (@GuestID, @RoomID, @CheckInDate, @CheckOutDate, @NumberOfGuests,
-         @TotalNights, @RatePerNight, @TotalPrice, 'Pending Downpayment',
+        (@GuestID, @RoomID, @ValidIDType, @ValidIDNumber, @CheckInDate, @CheckOutDate,
+         @NumberOfGuests, @TotalNights, @RatePerNight, @TotalPrice, 'Pending Downpayment',
          CAST(@CheckOutDate AS DATE));
 
     DECLARE @NewReservationID INT = SCOPE_IDENTITY();
@@ -75,4 +77,3 @@ BEGIN
     FROM Reservations
     WHERE ReservationID = @NewReservationID;
 END
-GO

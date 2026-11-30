@@ -31,6 +31,8 @@ BEGIN
                    GROUP BY t.RoomTypeName) x),
             '(1x) ' + pt.RoomTypeName) AS RoomTypeName,
 
+        r.ValidIDType,
+        r.ValidIDNumber,
         r.CheckInDate,
         r.CheckOutDate,
         r.NumberOfGuests,
@@ -43,4 +45,3 @@ BEGIN
     INNER JOIN RoomTypes pt ON pt.RoomTypeID = pm.RoomTypeID
     ORDER BY r.CreatedDate DESC;
 END
-GO

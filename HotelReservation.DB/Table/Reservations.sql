@@ -9,7 +9,8 @@
 
     GuestID INT NOT NULL,
     RoomID INT NOT NULL,
-
+    ValidIDType   VARCHAR(50) NULL,
+    ValidIDNumber VARCHAR(50) NULL,
     CheckInDate DATETIME NOT NULL,
     CheckOutDate DATETIME NOT NULL,
 

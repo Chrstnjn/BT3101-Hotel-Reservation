@@ -1,6 +1,7 @@
 ﻿using HotelReservation.Businesslogic.Controller;
 using HotelReservation.Model;
 using System.Data;
+using System.Text.RegularExpressions;
 
 namespace HotelReservation.UI.FrontDesk
 {
@@ -25,10 +26,44 @@ namespace HotelReservation.UI.FrontDesk
         private string transferOldRooms = "";
         private readonly List<ReservationRoomModel> newRooms = new List<ReservationRoomModel>();
 
+        // ID type -> (clean format, where the dashes go, example)
+        private static readonly Dictionary<string, (string Pattern, int[] Groups, string Example)> IdFormats =
+            new Dictionary<string, (string, int[], string)>
+            {
+                ["PhilSys (National ID)"] = (@"^\d{16}$", new[] { 4, 4, 4, 4 }, "1234-5678-9012-3456"),
+                ["Driver's License"] = (@"^[A-Z]\d{2}\d{2}\d{6}$", new[] { 3, 2, 6 }, "N01-23-456789"),
+                ["Passport"] = (@"^[A-Z]\d{7}[A-Z]$", new[] { 9 }, "P1234567A"),
+                ["UMID"] = (@"^\d{12}$", new[] { 4, 7, 1 }, "1234-5678901-2"),
+                ["SSS ID"] = (@"^\d{10}$", new[] { 2, 7, 1 }, "12-3456789-0"),
+            };
+
+        // Puts the dashes in the saved number (same format as the reservation form)
+        private static string FormatId(string idType, string clean)
+        {
+            if (!IdFormats.TryGetValue(idType, out var rule))
+                return clean;
+
+            // Only format a number that has the right length, so a wrong one is shown as it is
+            if (clean.Length != rule.Groups.Sum())
+                return clean;
+
+            var parts = new List<string>();
+            int index = 0;
+
+            foreach (int size in rule.Groups)
+            {
+                parts.Add(clean.Substring(index, size));
+                index += size;
+            }
+
+            return string.Join("-", parts);
+        }
+
         private void frmCheckIn_Load(object sender, EventArgs e)
         {
             LoadAwaitingCheckIns();
             SetupTransferControls();
+            SetupViewDetails();
         }
 
         // =====================================================
@@ -58,13 +93,18 @@ namespace HotelReservation.UI.FrontDesk
             dgvCheckIn.AutoGenerateColumns = true;
             dgvCheckIn.DataSource = reservations.DefaultView;
 
-            // Hidden columns (the data is still there for later)
-            dgvCheckIn.Columns["ReservationID"].Visible = false;
-            dgvCheckIn.Columns["GuestID"].Visible = false;
-            dgvCheckIn.Columns["RoomID"].Visible = false;
-            dgvCheckIn.Columns["RatePerNight"].Visible = false;
-            dgvCheckIn.Columns["Status"].Visible = false;
-            dgvCheckIn.Columns["TotalPrice"].Visible = false;
+            // Hidden columns (the data is still there for the menu and the details)
+            string[] hiddenColumns =
+            {
+                "ReservationID", "GuestID", "RoomID", "RatePerNight",
+                "Status", "TotalPrice", "ValidIDType", "ValidIDNumber"
+            };
+
+            foreach (string column in hiddenColumns)
+            {
+                if (dgvCheckIn.Columns.Contains(column))
+                    dgvCheckIn.Columns[column].Visible = false;
+            }
 
             dgvCheckIn.Columns["ReservationNumber"].HeaderText = "Reservation Number";
             dgvCheckIn.Columns["GuestName"].HeaderText = "Guest Name";
@@ -171,6 +211,99 @@ namespace HotelReservation.UI.FrontDesk
                 dgvCheckIn.CurrentCell = dgvCheckIn.Rows[e.RowIndex].Cells[e.ColumnIndex];
 
             contextMenuStrip1.Show(Cursor.Position);
+        }
+
+        // =====================================================
+        //  VIEW DETAILS (shows the valid ID and checks its format)
+        //  pnlViewDetails = the "Reservation Detail" panel
+        // =====================================================
+        private void SetupViewDetails()
+        {
+            pnlViewDetails.Visible = false;
+
+            txtVdReservationID.ReadOnly = true;
+            txtVdFullName.ReadOnly = true;
+            txtVdNumberOfGuest.ReadOnly = true;
+            txtVdValidID.ReadOnly = true;
+            txtVdReferenceNo.ReadOnly = true;
+            txtVdReferenceNo.Enabled = true;
+
+            lblVdIdStatus.Text = "";
+            pnlVdRooms.AutoScroll = true;
+        }
+
+        private void viewDetailsToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (dgvCheckIn.CurrentRow == null)
+                return;
+
+            DataGridViewRow row = dgvCheckIn.CurrentRow;
+            int reservationId = Convert.ToInt32(row.Cells["ReservationID"].Value);
+
+            txtVdReservationID.Text = row.Cells["ReservationNumber"].Value.ToString();
+            txtVdFullName.Text = row.Cells["GuestName"].Value.ToString();
+            txtVdNumberOfGuest.Text = row.Cells["NumberOfGuests"].Value.ToString();
+
+            string idType = row.Cells["ValidIDType"].Value?.ToString() ?? "";
+            string idNumber = (row.Cells["ValidIDNumber"].Value?.ToString() ?? "")
+                .Replace("-", "").Replace(" ", "").ToUpperInvariant();
+
+            txtVdValidID.Text = idType == "" ? "-" : idType;
+            txtVdReferenceNo.Text = idNumber == "" ? "-" : FormatId(idType, idNumber);
+
+            ShowIdFormatResult(idType, idNumber);
+
+            BuildRoomRows(pnlVdRooms, new ReservationController().GetReservationRooms(reservationId));
+
+            pnlViewDetails.Visible = true;
+            pnlViewDetails.BringToFront();
+        }
+
+        // Format check of the saved ID
+        private void ShowIdFormatResult(string idType, string idNumber)
+        {
+            if (idType == "" || idNumber == "")
+            {
+                lblVdIdStatus.ForeColor = Color.DimGray;
+                lblVdIdStatus.Text = "No ID on file.";
+                return;
+            }
+
+            if (!IdFormats.TryGetValue(idType, out var rule))
+            {
+                lblVdIdStatus.ForeColor = Color.DimGray;
+                lblVdIdStatus.Text = "Format not checked for this ID type.";
+                return;
+            }
+
+            if (Regex.IsMatch(idNumber, rule.Pattern))
+            {
+                lblVdIdStatus.ForeColor = Color.Green;
+                lblVdIdStatus.Text = "Valid format";
+            }
+            else
+            {
+                lblVdIdStatus.ForeColor = Color.Crimson;
+                lblVdIdStatus.Text = "Invalid format. Expected: " + rule.Example;
+            }
+        }
+
+        private void btnViewCancel_Click(object sender, EventArgs e)
+        {
+            CloseViewDetails();
+        }
+
+        private void CloseViewDetails()
+        {
+            pnlViewDetails.Visible = false;
+
+            txtVdReservationID.Clear();
+            txtVdFullName.Clear();
+            txtVdNumberOfGuest.Clear();
+            txtVdValidID.Clear();
+            txtVdReferenceNo.Clear();
+            lblVdIdStatus.Text = "";
+            pnlVdRooms.Controls.Clear();
         }
 
         // =====================================================
@@ -565,6 +698,7 @@ namespace HotelReservation.UI.FrontDesk
         }
 
         // One row per room: name + price, description below
+        // (used by the transfer panel and by the view details panel)
         private void BuildRoomRows(Panel panel, List<ReservationRoomModel> rooms)
         {
             panel.SuspendLayout();

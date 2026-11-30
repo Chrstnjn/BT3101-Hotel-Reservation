@@ -20,6 +20,8 @@ namespace HotelReservation.Businesslogic.Repository
                 cmd.Parameters.AddWithValue("@GuestID", reservation.GuestID);
                 cmd.Parameters.AddWithValue("@RoomID", reservation.RoomID);
                 cmd.Parameters.AddWithValue("@RoomIDs", string.Join(",", reservation.Rooms.Select(r => r.RoomID)));
+                cmd.Parameters.AddWithValue("@ValidIDType", (object?)reservation.ValidIDType ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ValidIDNumber", (object?)reservation.ValidIDNumber ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@CheckInDate", reservation.CheckInDate);
                 cmd.Parameters.AddWithValue("@CheckOutDate", reservation.CheckOutDate);
                 cmd.Parameters.AddWithValue("@NumberOfGuests", reservation.NumberOfGuests);
@@ -46,6 +48,7 @@ namespace HotelReservation.Businesslogic.Repository
 
             return dt;
         }
+
         public void ConfirmDownpayment(int reservationId, decimal amount, string paymentMethod)
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -72,6 +75,8 @@ namespace HotelReservation.Businesslogic.Repository
                 cmd.Parameters.AddWithValue("@ReservationID", reservationId);
                 cmd.Parameters.AddWithValue("@RoomID", reservation.RoomID);
                 cmd.Parameters.AddWithValue("@RoomIDs", string.Join(",", reservation.Rooms.Select(r => r.RoomID)));
+                cmd.Parameters.AddWithValue("@ValidIDType", (object?)reservation.ValidIDType ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ValidIDNumber", (object?)reservation.ValidIDNumber ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@CheckInDate", reservation.CheckInDate);
                 cmd.Parameters.AddWithValue("@CheckOutDate", reservation.CheckOutDate);
                 cmd.Parameters.AddWithValue("@NumberOfGuests", reservation.NumberOfGuests);
@@ -97,6 +102,7 @@ namespace HotelReservation.Businesslogic.Repository
                 cmd.ExecuteNonQuery();
             }
         }
+
         public void CheckInReservation(int reservationId)
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -110,6 +116,7 @@ namespace HotelReservation.Businesslogic.Repository
                 cmd.ExecuteNonQuery();
             }
         }
+
         public DataTable GetCheckOuts()
         {
             DataTable dt = new DataTable();
@@ -138,6 +145,7 @@ namespace HotelReservation.Businesslogic.Repository
                 cmd.ExecuteNonQuery();
             }
         }
+
         public void ProcessBilling(int reservationId, decimal amountReceived, string paymentMethod)
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -153,6 +161,7 @@ namespace HotelReservation.Businesslogic.Repository
                 cmd.ExecuteNonQuery();
             }
         }
+
         public DataTable GetBillingRecords()
         {
             DataTable dt = new DataTable();
@@ -167,6 +176,7 @@ namespace HotelReservation.Businesslogic.Repository
 
             return dt;
         }
+
         public DataTable GetAvailableRooms(DateTime date)
         {
             DataTable dt = new DataTable();
@@ -197,6 +207,7 @@ namespace HotelReservation.Businesslogic.Repository
 
             return dt;
         }
+
         public DataTable GetAvailableRoomsForStay(DateTime checkIn, DateTime checkOut)
         {
             DataTable dt = new DataTable();
@@ -233,7 +244,7 @@ namespace HotelReservation.Businesslogic.Repository
                       FROM ReservationRooms rr
                       INNER JOIN Reservations res ON res.ReservationID = rr.ReservationID
                       WHERE rr.RoomID = r.RoomID
-                        AND res.Status NOT IN ('Checked-Out', 'Cancelled')
+                        AND res.Status IN ('Reserved', 'Checked-In')
                         AND res.CheckInDate < @To
                         AND res.CheckOutDate > @From
                   )
@@ -287,6 +298,7 @@ namespace HotelReservation.Businesslogic.Repository
 
             return list;
         }
+
         public void TransferRooms(int reservationId, List<int> roomIds, string reason)
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -326,8 +338,8 @@ namespace HotelReservation.Businesslogic.Repository
             {
                 SqlDataAdapter da = new SqlDataAdapter(
                     @"SELECT OldRooms, NewRooms, Reason, TransferredAt
-              FROM RoomTransfers WHERE ReservationID = @ID
-              ORDER BY TransferredAt", con);
+                      FROM RoomTransfers WHERE ReservationID = @ID
+                      ORDER BY TransferredAt", con);
                 da.SelectCommand.Parameters.AddWithValue("@ID", reservationId);
                 da.Fill(dt);
             }
@@ -341,8 +353,8 @@ namespace HotelReservation.Businesslogic.Repository
             {
                 SqlDataAdapter da = new SqlDataAdapter(
                     @"SELECT FeeID, Description, Amount, CreatedDate
-              FROM AdditionalFees WHERE ReservationID = @ID
-              ORDER BY CreatedDate", con);
+                      FROM AdditionalFees WHERE ReservationID = @ID
+                      ORDER BY CreatedDate", con);
                 da.SelectCommand.Parameters.AddWithValue("@ID", reservationId);
                 da.Fill(dt);
             }
@@ -355,9 +367,9 @@ namespace HotelReservation.Businesslogic.Repository
             {
                 SqlCommand cmd = new SqlCommand(
                     @"INSERT INTO AdditionalFees (ReservationID, Description, Amount)
-              SELECT @ID, @Desc, @Amount
-              WHERE EXISTS (SELECT 1 FROM Reservations
-                            WHERE ReservationID = @ID AND Status = 'Checked-In')", con);
+                      SELECT @ID, @Desc, @Amount
+                      WHERE EXISTS (SELECT 1 FROM Reservations
+                                    WHERE ReservationID = @ID AND Status = 'Checked-In')", con);
                 cmd.Parameters.AddWithValue("@ID", reservationId);
                 cmd.Parameters.AddWithValue("@Desc", description);
                 cmd.Parameters.AddWithValue("@Amount", amount);
@@ -367,6 +379,7 @@ namespace HotelReservation.Businesslogic.Repository
                     throw new Exception("Fees can only be added to a checked-in guest.");
             }
         }
+
         public DataTable GetPayments(int reservationId)
         {
             DataTable dt = new DataTable();
