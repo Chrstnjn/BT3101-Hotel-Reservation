@@ -190,15 +190,24 @@ namespace HotelReservation.UI.FrontDesk
             string guests = row.Cells["NumberOfGuests"].Value.ToString();
             DateTime arrival = Convert.ToDateTime(row.Cells["CheckInDate"].Value);
 
+            // Cannot check in before the reservation's check-in date
+            if (arrival.Date > DateTime.Today)
+            {
+                MessageBox.Show(
+                    $"{guest} cannot be checked in yet.\n\n" +
+                    $"Check-in date: {arrival:MM/dd/yyyy}\n" +
+                    $"Today: {DateTime.Today:MM/dd/yyyy}\n\n" +
+                    "Check-in is only allowed on the check-in date.",
+                    "Too Early", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             string message =
                 $"Check in {guest}?\n\n" +
                 $"Reservation: {number}\n" +
                 $"Room: {room}\n" +
                 $"No. of Guest(s): {guests}\n" +
                 $"Check-Out: {Convert.ToDateTime(row.Cells["CheckOutDate"].Value).ToString(DateTimeFormat)}";
-
-            if (arrival.Date > DateTime.Today)
-                message += $"\n\nNote: the check-in date is {arrival:MM/dd/yyyy}, not today.";
 
             DialogResult confirm = MessageBox.Show(message, "Confirm Check-In",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);

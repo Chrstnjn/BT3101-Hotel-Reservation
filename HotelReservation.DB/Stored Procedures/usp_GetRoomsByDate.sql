@@ -6,40 +6,35 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @Today DATE = CAST(GETDATE() AS DATE);
-
     SELECT
         rm.RoomID,
         rm.RoomNumber,
-        rt.RoomTypeName,
-        rt.NumberOfBeds,
-        rt.NumberOfPersons,
-        rt.PricePerNight,
+        t.RoomTypeName,
+        t.NumberOfBeds,
+        t.NumberOfPersons,
+        t.PricePerNight,
+        rm.Description,
         CASE
-            WHEN rm.Status LIKE '%Maintenance%' THEN rm.Status
-            WHEN busy.Status IS NOT NULL THEN busy.Status
+            WHEN rm.Status = 'Under Maintenance' THEN 'Under Maintenance'
+            WHEN EXISTS (SELECT 1
+                         FROM ReservationRooms rr
+                         INNER JOIN Reservations r ON r.ReservationID = rr.ReservationID
+                         WHERE rr.RoomID = rm.RoomID
+                           AND r.Status = 'Checked-In'
+                           AND CAST(r.CheckInDate AS DATE) <= @Date
+                           AND CAST(r.CheckOutDate AS DATE) > @Date)
+                THEN 'Checked-In'
+            WHEN EXISTS (SELECT 1
+                         FROM ReservationRooms rr
+                         INNER JOIN Reservations r ON r.ReservationID = rr.ReservationID
+                         WHERE rr.RoomID = rm.RoomID
+                           AND r.Status = 'Reserved'
+                           AND CAST(r.CheckInDate AS DATE) <= @Date
+                           AND CAST(r.CheckOutDate AS DATE) > @Date)
+                THEN 'Reserved'
             ELSE 'Available'
         END AS Status
     FROM Rooms rm
-    INNER JOIN RoomTypes rt
-        ON rm.RoomTypeID = rt.RoomTypeID
-    OUTER APPLY
-    (
-        SELECT TOP 1 r.Status
-        FROM Reservations r
-        WHERE r.RoomID = rm.RoomID
-          AND r.Status IN ('Reserved', 'Checked-In')
-          AND CAST(r.CheckInDate AS DATE) <= @Date
-          AND CASE
-                WHEN r.Status = 'Checked-In'
-                     AND r.CheckOutDate < GETDATE()
-                THEN DATEADD(DAY, 1, @Today)
-                ELSE CAST(r.CheckOutDate AS DATE)
-              END > @Date
-        ORDER BY r.CheckInDate
-    ) busy
-    WHERE
-        rm.IsActive = 1
-        AND rt.IsActive = 1
-    ORDER BY CAST(rm.RoomNumber AS INT);
+    INNER JOIN RoomTypes t ON t.RoomTypeID = rm.RoomTypeID
+    ORDER BY rm.RoomNumber;
 END

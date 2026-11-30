@@ -16,6 +16,15 @@ BEGIN
         THROW 50006, 'Only a Reserved reservation can be checked in.', 1;
     END
 
+    -- Cannot check in before the check-in date
+    IF EXISTS (SELECT 1 FROM Reservations
+               WHERE ReservationID = @ReservationID
+                 AND CAST(CheckInDate AS DATE) > CAST(GETDATE() AS DATE))
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50030, 'This reservation cannot be checked in before its check-in date.', 1;
+    END
+
     IF NOT EXISTS (SELECT 1 FROM ReservationRooms WHERE ReservationID = @ReservationID)
     BEGIN
         ROLLBACK TRANSACTION;
@@ -47,4 +56,3 @@ BEGIN
 
     COMMIT TRANSACTION;
 END
-GO
