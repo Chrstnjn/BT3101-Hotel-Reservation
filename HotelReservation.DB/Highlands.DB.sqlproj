@@ -86,6 +86,11 @@
     <Build Include="Table\Charge.sql" />
     <Build Include="Stored Procedures\usp_ApplyLateCharges.sql" />
     <Build Include="Stored Procedures\usp_GetAvailableRoomsForStay.sql" />
+    <Build Include="Table\ReservationRooms.sql" />
+    <Build Include="Table\RoomTransfers.sql" />
+    <Build Include="Stored Procedures\usp_TransferRooms.sql" />
+    <Build Include="Stored Procedures\usp_TransferCheckedInRooms.sql" />
+    <Build Include="Table\AdditionalFees.sql" />
   </ItemGroup>
   <ItemGroup>
     <PostDeploy Include="Scripts\UserScript.sql" />
@@ -93,5 +98,6 @@
     <None Include="Scripts\RoomTypeScript.sql" />
     <None Include="Scripts\RoomScript.sql" />
     <None Include="Scripts\ReservationSample.sql" />
+    <None Include="Scripts\ReservationRoomScript.sql" />
   </ItemGroup>
 </Project>

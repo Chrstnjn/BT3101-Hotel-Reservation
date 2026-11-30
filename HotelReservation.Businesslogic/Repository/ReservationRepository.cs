@@ -19,6 +19,7 @@ namespace HotelReservation.Businesslogic.Repository
 
                 cmd.Parameters.AddWithValue("@GuestID", reservation.GuestID);
                 cmd.Parameters.AddWithValue("@RoomID", reservation.RoomID);
+                cmd.Parameters.AddWithValue("@RoomIDs", string.Join(",", reservation.Rooms.Select(r => r.RoomID)));
                 cmd.Parameters.AddWithValue("@CheckInDate", reservation.CheckInDate);
                 cmd.Parameters.AddWithValue("@CheckOutDate", reservation.CheckOutDate);
                 cmd.Parameters.AddWithValue("@NumberOfGuests", reservation.NumberOfGuests);
@@ -70,6 +71,7 @@ namespace HotelReservation.Businesslogic.Repository
 
                 cmd.Parameters.AddWithValue("@ReservationID", reservationId);
                 cmd.Parameters.AddWithValue("@RoomID", reservation.RoomID);
+                cmd.Parameters.AddWithValue("@RoomIDs", string.Join(",", reservation.Rooms.Select(r => r.RoomID)));
                 cmd.Parameters.AddWithValue("@CheckInDate", reservation.CheckInDate);
                 cmd.Parameters.AddWithValue("@CheckOutDate", reservation.CheckOutDate);
                 cmd.Parameters.AddWithValue("@NumberOfGuests", reservation.NumberOfGuests);
@@ -209,6 +211,172 @@ namespace HotelReservation.Businesslogic.Repository
                 da.Fill(dt);
             }
 
+            return dt;
+        }
+
+        public DataTable GetAvailableRooms(DateTime from, DateTime to)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string query = @"
+                SELECT r.RoomID, r.RoomNumber, rt.RoomTypeName, rt.NumberOfBeds, rt.NumberOfPersons, rt.PricePerNight
+                FROM Rooms r
+                INNER JOIN RoomTypes rt ON r.RoomTypeID = rt.RoomTypeID
+                WHERE r.IsActive = 1
+                  AND rt.IsActive = 1
+                  AND r.Status <> 'Under Maintenance'
+                  AND NOT EXISTS
+                  (
+                      SELECT 1
+                      FROM ReservationRooms rr
+                      INNER JOIN Reservations res ON res.ReservationID = rr.ReservationID
+                      WHERE rr.RoomID = r.RoomID
+                        AND res.Status NOT IN ('Checked-Out', 'Cancelled')
+                        AND res.CheckInDate < @To
+                        AND res.CheckOutDate > @From
+                  )
+                ORDER BY CAST(r.RoomNumber AS INT)";
+
+                SqlDataAdapter da = new SqlDataAdapter(query, con);
+                da.SelectCommand.Parameters.AddWithValue("@From", from.Date);
+                da.SelectCommand.Parameters.AddWithValue("@To", to.Date);
+
+                da.Fill(dt);
+            }
+
+            return dt;
+        }
+
+        public List<ReservationRoomModel> GetReservationRooms(int reservationId)
+        {
+            List<ReservationRoomModel> list = new List<ReservationRoomModel>();
+
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string query = @"
+                SELECT r.RoomID, r.RoomNumber, rt.RoomTypeName,
+                       rr.RatePerNight, rt.NumberOfPersons, r.Description
+                FROM ReservationRooms rr
+                INNER JOIN Rooms r ON r.RoomID = rr.RoomID
+                INNER JOIN RoomTypes rt ON rt.RoomTypeID = r.RoomTypeID
+                WHERE rr.ReservationID = @ID
+                ORDER BY CAST(r.RoomNumber AS INT)";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+                cmd.Parameters.AddWithValue("@ID", reservationId);
+                con.Open();
+
+                using (SqlDataReader rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        list.Add(new ReservationRoomModel
+                        {
+                            RoomID = rd.GetInt32(0),
+                            RoomNumber = rd.GetString(1),
+                            RoomTypeName = rd.GetString(2),
+                            RatePerNight = rd.GetDecimal(3),
+                            MaxPersons = rd.GetInt32(4),
+                            Description = rd.IsDBNull(5) ? "" : rd.GetString(5)
+                        });
+                    }
+                }
+            }
+
+            return list;
+        }
+        public void TransferRooms(int reservationId, List<int> roomIds, string reason)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand("usp_TransferRooms", con);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@ReservationID", reservationId);
+                cmd.Parameters.AddWithValue("@RoomIDs", string.Join(",", roomIds));
+                cmd.Parameters.AddWithValue("@Reason", reason);
+
+                con.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public void TransferCheckedInRooms(int reservationId, List<int> roomIds, string reason)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand("usp_TransferCheckedInRooms", con);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@ReservationID", reservationId);
+                cmd.Parameters.AddWithValue("@RoomIDs", string.Join(",", roomIds));
+                cmd.Parameters.AddWithValue("@Reason", reason);
+
+                con.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public DataTable GetRoomTransfers(int reservationId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlDataAdapter da = new SqlDataAdapter(
+                    @"SELECT OldRooms, NewRooms, Reason, TransferredAt
+              FROM RoomTransfers WHERE ReservationID = @ID
+              ORDER BY TransferredAt", con);
+                da.SelectCommand.Parameters.AddWithValue("@ID", reservationId);
+                da.Fill(dt);
+            }
+            return dt;
+        }
+
+        public DataTable GetAdditionalFees(int reservationId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlDataAdapter da = new SqlDataAdapter(
+                    @"SELECT FeeID, Description, Amount, CreatedDate
+              FROM AdditionalFees WHERE ReservationID = @ID
+              ORDER BY CreatedDate", con);
+                da.SelectCommand.Parameters.AddWithValue("@ID", reservationId);
+                da.Fill(dt);
+            }
+            return dt;
+        }
+
+        public void AddAdditionalFee(int reservationId, string description, decimal amount)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand(
+                    @"INSERT INTO AdditionalFees (ReservationID, Description, Amount)
+              SELECT @ID, @Desc, @Amount
+              WHERE EXISTS (SELECT 1 FROM Reservations
+                            WHERE ReservationID = @ID AND Status = 'Checked-In')", con);
+                cmd.Parameters.AddWithValue("@ID", reservationId);
+                cmd.Parameters.AddWithValue("@Desc", description);
+                cmd.Parameters.AddWithValue("@Amount", amount);
+
+                con.Open();
+                if (cmd.ExecuteNonQuery() == 0)
+                    throw new Exception("Fees can only be added to a checked-in guest.");
+            }
+        }
+        public DataTable GetPayments(int reservationId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlDataAdapter da = new SqlDataAdapter(
+                    "SELECT PaymentType, PaymentMethod, Amount FROM DPayments WHERE ReservationID = @ID", con);
+                da.SelectCommand.Parameters.AddWithValue("@ID", reservationId);
+                da.Fill(dt);
+            }
             return dt;
         }
     }

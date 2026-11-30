@@ -1,5 +1,4 @@
-﻿GO
-CREATE PROCEDURE usp_CheckOutReservation
+﻿CREATE PROCEDURE usp_CheckOutReservation
 (
     @ReservationID INT
 )
@@ -10,14 +9,15 @@ BEGIN
 
     BEGIN TRANSACTION;
 
-    DECLARE @RoomID INT, @TotalPrice DECIMAL(18,2),
-            @Charges DECIMAL(18,2), @Paid DECIMAL(18,2);
+    DECLARE @Found BIT = 0, @TotalPrice DECIMAL(18,2),
+            @Charges DECIMAL(18,2), @Paid DECIMAL(18,2),
+            @Fees DECIMAL(18,2);
 
-    SELECT @RoomID = RoomID, @TotalPrice = TotalPrice
+    SELECT @Found = 1, @TotalPrice = TotalPrice
     FROM Reservations
     WHERE ReservationID = @ReservationID AND Status = 'Checked-In';
 
-    IF @RoomID IS NULL
+    IF @Found = 0
     BEGIN
         ROLLBACK TRANSACTION;
         THROW 50007, 'Only a Checked-In reservation can be checked out.', 1;
@@ -26,10 +26,13 @@ BEGIN
     SELECT @Charges = ISNULL(SUM(Amount), 0)
     FROM Charge WHERE ReservationID = @ReservationID;
 
+    SELECT @Fees = ISNULL(SUM(Amount), 0)
+    FROM AdditionalFees WHERE ReservationID = @ReservationID;
+
     SELECT @Paid = ISNULL(SUM(Amount), 0)
     FROM DPayments WHERE ReservationID = @ReservationID;
 
-    IF @TotalPrice + @Charges - @Paid > 0
+    IF @TotalPrice + @Charges + @Fees - @Paid > 0
     BEGIN
         ROLLBACK TRANSACTION;
         THROW 50008, 'This reservation still has a balance. Please process the billing first.', 1;
@@ -40,12 +43,17 @@ BEGIN
         CheckedOutAt = GETDATE()
     WHERE ReservationID = @ReservationID;
 
-    -- If the next guest already paid, the room stays Reserved. If not, it is Available.
-    UPDATE Rooms
-    SET Status = CASE WHEN EXISTS (SELECT 1 FROM Reservations
-                                   WHERE RoomID = @RoomID AND Status = 'Reserved')
+    -- Each room: Reserved if the next guest already paid, otherwise Available
+    UPDATE rm
+    SET Status = CASE WHEN EXISTS (SELECT 1
+                                   FROM ReservationRooms rr
+                                   INNER JOIN Reservations x ON x.ReservationID = rr.ReservationID
+                                   WHERE rr.RoomID = rm.RoomID
+                                     AND x.Status = 'Reserved')
                       THEN 'Reserved' ELSE 'Available' END
-    WHERE RoomID = @RoomID;
+    FROM Rooms rm
+    INNER JOIN ReservationRooms mine ON mine.RoomID = rm.RoomID
+    WHERE mine.ReservationID = @ReservationID;
 
     COMMIT TRANSACTION;
 END

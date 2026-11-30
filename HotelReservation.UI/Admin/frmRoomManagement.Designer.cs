@@ -29,15 +29,19 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmRoomManagement));
             pnlRoomType = new Panel();
+            panel10 = new Panel();
+            label19 = new Label();
             btnCancel = new Button();
             btnAdd = new Button();
             txtPricePerNight = new TextBox();
             textBox3 = new TextBox();
             txtNumberofBed = new NumericUpDown();
             txtNumberofPerson = new NumericUpDown();
-            label9 = new Label();
             txtRoomType = new TextBox();
             label7 = new Label();
             label5 = new Label();
@@ -66,7 +70,10 @@
             btnRoom = new Button();
             btnDashboard = new Button();
             pnlRoom = new Panel();
+            panel9 = new Panel();
             label13 = new Label();
+            txtDescription = new TextBox();
+            label18 = new Label();
             btnBack = new Button();
             btnRoomAdd = new Button();
             txtRoomNumber = new TextBox();
@@ -77,6 +84,7 @@
             label10 = new Label();
             cMenuRoom = new ContextMenuStrip(components);
             editToolStripMenuItem = new ToolStripMenuItem();
+            viewDetailsToolStripMenuItem = new ToolStripMenuItem();
             deleteToolStripMenuItem = new ToolStripMenuItem();
             cMenuRoomType = new ContextMenuStrip(components);
             editToolStripMenuItem1 = new ToolStripMenuItem();
@@ -92,6 +100,7 @@
             panel8 = new Panel();
             label17 = new Label();
             pnlRoomType.SuspendLayout();
+            panel10.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)txtNumberofBed).BeginInit();
             ((System.ComponentModel.ISupportInitialize)txtNumberofPerson).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dgvRoomTypeList).BeginInit();
@@ -101,6 +110,7 @@
             panel2.SuspendLayout();
             panel1.SuspendLayout();
             pnlRoom.SuspendLayout();
+            panel9.SuspendLayout();
             cMenuRoom.SuspendLayout();
             cMenuRoomType.SuspendLayout();
             panel6.SuspendLayout();
@@ -113,13 +123,13 @@
             // pnlRoomType
             // 
             pnlRoomType.BackColor = SystemColors.ActiveCaption;
+            pnlRoomType.Controls.Add(panel10);
             pnlRoomType.Controls.Add(btnCancel);
             pnlRoomType.Controls.Add(btnAdd);
             pnlRoomType.Controls.Add(txtPricePerNight);
             pnlRoomType.Controls.Add(textBox3);
             pnlRoomType.Controls.Add(txtNumberofBed);
             pnlRoomType.Controls.Add(txtNumberofPerson);
-            pnlRoomType.Controls.Add(label9);
             pnlRoomType.Controls.Add(txtRoomType);
             pnlRoomType.Controls.Add(label7);
             pnlRoomType.Controls.Add(label5);
@@ -131,12 +141,33 @@
             pnlRoomType.TabIndex = 47;
             pnlRoomType.Visible = false;
             // 
+            // panel10
+            // 
+            panel10.BackColor = Color.FromArgb(19, 52, 113);
+            panel10.Controls.Add(label19);
+            panel10.Location = new Point(0, 0);
+            panel10.Name = "panel10";
+            panel10.Size = new Size(504, 71);
+            panel10.TabIndex = 19;
+            // 
+            // label19
+            // 
+            label19.AutoSize = true;
+            label19.BackColor = Color.FromArgb(19, 52, 113);
+            label19.Font = new Font("Times New Roman", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label19.ForeColor = Color.Transparent;
+            label19.Location = new Point(14, 24);
+            label19.Name = "label19";
+            label19.Size = new Size(204, 26);
+            label19.TabIndex = 15;
+            label19.Text = "Room Type Details";
+            // 
             // btnCancel
             // 
             btnCancel.BackColor = Color.Firebrick;
             btnCancel.Font = new Font("Cambria", 12F, FontStyle.Bold);
             btnCancel.ForeColor = Color.White;
-            btnCancel.Location = new Point(347, 380);
+            btnCancel.Location = new Point(347, 363);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(114, 36);
             btnCancel.TabIndex = 13;
@@ -149,7 +180,7 @@
             btnAdd.BackColor = Color.DarkGreen;
             btnAdd.Font = new Font("Cambria", 12F, FontStyle.Bold);
             btnAdd.ForeColor = Color.White;
-            btnAdd.Location = new Point(219, 380);
+            btnAdd.Location = new Point(227, 363);
             btnAdd.Name = "btnAdd";
             btnAdd.Size = new Size(114, 36);
             btnAdd.TabIndex = 12;
@@ -191,18 +222,6 @@
             txtNumberofPerson.Name = "txtNumberofPerson";
             txtNumberofPerson.Size = new Size(293, 33);
             txtNumberofPerson.TabIndex = 8;
-            // 
-            // label9
-            // 
-            label9.AutoSize = true;
-            label9.BackColor = Color.Transparent;
-            label9.Font = new Font("Times New Roman", 18F, FontStyle.Bold);
-            label9.ForeColor = Color.Black;
-            label9.Location = new Point(13, 15);
-            label9.Name = "label9";
-            label9.Size = new Size(204, 26);
-            label9.TabIndex = 6;
-            label9.Text = "Room Type Details";
             // 
             // txtRoomType
             // 
@@ -276,10 +295,34 @@
             // 
             dgvRoomList.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvRoomList.BackgroundColor = SystemColors.ActiveCaption;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = SystemColors.Control;
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle1.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle1.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle1.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dgvRoomList.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvRoomList.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = SystemColors.Window;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle2.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle2.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle2.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dgvRoomList.DefaultCellStyle = dataGridViewCellStyle2;
             dgvRoomList.GridColor = SystemColors.InactiveCaption;
             dgvRoomList.Location = new Point(14, 54);
             dgvRoomList.Name = "dgvRoomList";
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = SystemColors.Control;
+            dataGridViewCellStyle3.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle3.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle3.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle3.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.True;
+            dgvRoomList.RowHeadersDefaultCellStyle = dataGridViewCellStyle3;
             dgvRoomList.Size = new Size(1514, 292);
             dgvRoomList.TabIndex = 45;
             dgvRoomList.CellMouseDown += dgvRoomList_CellMouseDown;
@@ -519,7 +562,9 @@
             // pnlRoom
             // 
             pnlRoom.BackColor = SystemColors.ActiveCaption;
-            pnlRoom.Controls.Add(label13);
+            pnlRoom.Controls.Add(panel9);
+            pnlRoom.Controls.Add(txtDescription);
+            pnlRoom.Controls.Add(label18);
             pnlRoom.Controls.Add(btnBack);
             pnlRoom.Controls.Add(btnRoomAdd);
             pnlRoom.Controls.Add(txtRoomNumber);
@@ -530,26 +575,56 @@
             pnlRoom.Controls.Add(label10);
             pnlRoom.Location = new Point(841, 239);
             pnlRoom.Name = "pnlRoom";
-            pnlRoom.Size = new Size(503, 370);
+            pnlRoom.Size = new Size(503, 527);
             pnlRoom.TabIndex = 48;
+            // 
+            // panel9
+            // 
+            panel9.BackColor = Color.FromArgb(19, 52, 113);
+            panel9.Controls.Add(label13);
+            panel9.Location = new Point(0, -1);
+            panel9.Name = "panel9";
+            panel9.Size = new Size(503, 71);
+            panel9.TabIndex = 18;
             // 
             // label13
             // 
             label13.AutoSize = true;
+            label13.BackColor = Color.FromArgb(19, 52, 113);
             label13.Font = new Font("Times New Roman", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label13.ForeColor = Color.Black;
-            label13.Location = new Point(18, 17);
+            label13.ForeColor = Color.Transparent;
+            label13.Location = new Point(14, 24);
             label13.Name = "label13";
-            label13.Size = new Size(148, 26);
+            label13.Size = new Size(149, 26);
             label13.TabIndex = 15;
-            label13.Text = "Create Room";
+            label13.Text = "Room Details";
+            // 
+            // txtDescription
+            // 
+            txtDescription.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txtDescription.Location = new Point(45, 314);
+            txtDescription.Multiline = true;
+            txtDescription.Name = "txtDescription";
+            txtDescription.Size = new Size(412, 129);
+            txtDescription.TabIndex = 17;
+            // 
+            // label18
+            // 
+            label18.AutoSize = true;
+            label18.Font = new Font("Constantia", 12F, FontStyle.Bold);
+            label18.ForeColor = Color.Black;
+            label18.Location = new Point(40, 292);
+            label18.Name = "label18";
+            label18.Size = new Size(99, 19);
+            label18.TabIndex = 16;
+            label18.Text = "Description";
             // 
             // btnBack
             // 
             btnBack.BackColor = Color.Firebrick;
             btnBack.Font = new Font("Cambria", 12F, FontStyle.Bold);
             btnBack.ForeColor = Color.White;
-            btnBack.Location = new Point(345, 305);
+            btnBack.Location = new Point(344, 468);
             btnBack.Name = "btnBack";
             btnBack.Size = new Size(112, 36);
             btnBack.TabIndex = 14;
@@ -562,7 +637,7 @@
             btnRoomAdd.BackColor = Color.DarkGreen;
             btnRoomAdd.Font = new Font("Cambria", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnRoomAdd.ForeColor = Color.White;
-            btnRoomAdd.Location = new Point(225, 305);
+            btnRoomAdd.Location = new Point(224, 468);
             btnRoomAdd.Name = "btnRoomAdd";
             btnRoomAdd.Size = new Size(114, 36);
             btnRoomAdd.TabIndex = 13;
@@ -573,9 +648,9 @@
             // txtRoomNumber
             // 
             txtRoomNumber.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtRoomNumber.Location = new Point(146, 82);
+            txtRoomNumber.Location = new Point(40, 117);
             txtRoomNumber.Name = "txtRoomNumber";
-            txtRoomNumber.Size = new Size(311, 33);
+            txtRoomNumber.Size = new Size(416, 33);
             txtRoomNumber.TabIndex = 12;
             txtRoomNumber.KeyPress += txtRoomNumber_KeyPress;
             // 
@@ -583,18 +658,18 @@
             // 
             cmbRoomType.Font = new Font("Segoe UI", 14.25F);
             cmbRoomType.FormattingEnabled = true;
-            cmbRoomType.Location = new Point(145, 154);
+            cmbRoomType.Location = new Point(45, 176);
             cmbRoomType.Name = "cmbRoomType";
-            cmbRoomType.Size = new Size(311, 33);
+            cmbRoomType.Size = new Size(412, 33);
             cmbRoomType.TabIndex = 11;
             // 
             // cmbStatus
             // 
             cmbStatus.Font = new Font("Segoe UI", 14.25F);
             cmbStatus.FormattingEnabled = true;
-            cmbStatus.Location = new Point(145, 226);
+            cmbStatus.Location = new Point(45, 244);
             cmbStatus.Name = "cmbStatus";
-            cmbStatus.Size = new Size(311, 33);
+            cmbStatus.Size = new Size(411, 33);
             cmbStatus.TabIndex = 10;
             // 
             // label12
@@ -602,7 +677,7 @@
             label12.AutoSize = true;
             label12.Font = new Font("Constantia", 12F, FontStyle.Bold);
             label12.ForeColor = Color.Black;
-            label12.Location = new Point(84, 234);
+            label12.Location = new Point(40, 222);
             label12.Name = "label12";
             label12.Size = new Size(55, 19);
             label12.TabIndex = 9;
@@ -613,7 +688,7 @@
             label11.AutoSize = true;
             label11.Font = new Font("Constantia", 12F, FontStyle.Bold);
             label11.ForeColor = Color.Black;
-            label11.Location = new Point(44, 162);
+            label11.Location = new Point(40, 154);
             label11.Name = "label11";
             label11.Size = new Size(95, 19);
             label11.TabIndex = 8;
@@ -624,7 +699,7 @@
             label10.AutoSize = true;
             label10.Font = new Font("Constantia", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label10.ForeColor = Color.Black;
-            label10.Location = new Point(18, 88);
+            label10.Location = new Point(40, 89);
             label10.Name = "label10";
             label10.Size = new Size(122, 19);
             label10.TabIndex = 7;
@@ -632,21 +707,28 @@
             // 
             // cMenuRoom
             // 
-            cMenuRoom.Items.AddRange(new ToolStripItem[] { editToolStripMenuItem, deleteToolStripMenuItem });
+            cMenuRoom.Items.AddRange(new ToolStripItem[] { editToolStripMenuItem, viewDetailsToolStripMenuItem, deleteToolStripMenuItem });
             cMenuRoom.Name = "cMenuRoom";
-            cMenuRoom.Size = new Size(108, 48);
+            cMenuRoom.Size = new Size(138, 70);
             // 
             // editToolStripMenuItem
             // 
             editToolStripMenuItem.Name = "editToolStripMenuItem";
-            editToolStripMenuItem.Size = new Size(107, 22);
+            editToolStripMenuItem.Size = new Size(137, 22);
             editToolStripMenuItem.Text = "Edit";
             editToolStripMenuItem.Click += editToolStripMenuItem_Click;
+            // 
+            // viewDetailsToolStripMenuItem
+            // 
+            viewDetailsToolStripMenuItem.Name = "viewDetailsToolStripMenuItem";
+            viewDetailsToolStripMenuItem.Size = new Size(137, 22);
+            viewDetailsToolStripMenuItem.Text = "View Details";
+            viewDetailsToolStripMenuItem.Click += viewDetailsToolStripMenuItem_Click;
             // 
             // deleteToolStripMenuItem
             // 
             deleteToolStripMenuItem.Name = "deleteToolStripMenuItem";
-            deleteToolStripMenuItem.Size = new Size(107, 22);
+            deleteToolStripMenuItem.Size = new Size(137, 22);
             deleteToolStripMenuItem.Text = "Delete";
             deleteToolStripMenuItem.Click += deleteToolStripMenuItem_Click;
             // 
@@ -793,8 +875,8 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1904, 1041);
-            Controls.Add(panel8);
             Controls.Add(pnlRoom);
+            Controls.Add(panel8);
             Controls.Add(pnlRoomType);
             Controls.Add(panel7);
             Controls.Add(panel5);
@@ -813,6 +895,8 @@
             Load += frmRoomManagement_Load;
             pnlRoomType.ResumeLayout(false);
             pnlRoomType.PerformLayout();
+            panel10.ResumeLayout(false);
+            panel10.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)txtNumberofBed).EndInit();
             ((System.ComponentModel.ISupportInitialize)txtNumberofPerson).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvRoomTypeList).EndInit();
@@ -827,6 +911,8 @@
             panel1.PerformLayout();
             pnlRoom.ResumeLayout(false);
             pnlRoom.PerformLayout();
+            panel9.ResumeLayout(false);
+            panel9.PerformLayout();
             cMenuRoom.ResumeLayout(false);
             cMenuRoomType.ResumeLayout(false);
             panel6.ResumeLayout(false);
@@ -851,7 +937,6 @@
         private TextBox textBox3;
         private NumericUpDown txtNumberofBed;
         private NumericUpDown txtNumberofPerson;
-        private Label label9;
         private TextBox txtRoomType;
         private Label label7;
         private Label label5;
@@ -891,7 +976,7 @@
         private Label label13;
         private ContextMenuStrip cMenuRoom;
         private ToolStripMenuItem editToolStripMenuItem;
-        private ToolStripMenuItem deleteToolStripMenuItem;
+        private ToolStripMenuItem viewDetailsToolStripMenuItem;
         private ContextMenuStrip cMenuRoomType;
         private ToolStripMenuItem editToolStripMenuItem1;
         private ToolStripMenuItem deleteToolStripMenuItem1;
@@ -905,5 +990,11 @@
         private Label label16;
         private Label label17;
         private Button btnLogout;
+        private TextBox txtDescription;
+        private Label label18;
+        private Panel panel10;
+        private Label label19;
+        private Panel panel9;
+        private ToolStripMenuItem deleteToolStripMenuItem;
     }
 }

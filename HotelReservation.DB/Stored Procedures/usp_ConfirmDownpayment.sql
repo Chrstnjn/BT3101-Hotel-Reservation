@@ -1,5 +1,4 @@
-﻿GO
-CREATE PROCEDURE usp_ConfirmDownpayment
+﻿CREATE PROCEDURE usp_ConfirmDownpayment
 (
     @ReservationID INT,
     @Amount DECIMAL(18,2),
@@ -12,15 +11,15 @@ BEGIN
 
     BEGIN TRANSACTION;
 
-    DECLARE @RoomID INT, @TotalPrice DECIMAL(18,2),
+    DECLARE @Found BIT = 0, @TotalPrice DECIMAL(18,2),
             @CheckIn DATETIME, @CheckOut DATETIME;
 
-    SELECT @RoomID = RoomID, @TotalPrice = TotalPrice,
+    SELECT @Found = 1, @TotalPrice = TotalPrice,
            @CheckIn = CheckInDate, @CheckOut = CheckOutDate
     FROM Reservations
     WHERE ReservationID = @ReservationID AND Status = 'Pending Downpayment';
 
-    IF @RoomID IS NULL
+    IF @Found = 0
     BEGIN
         ROLLBACK TRANSACTION;
         THROW 50002, 'This reservation is not waiting for a downpayment.', 1;
@@ -32,23 +31,27 @@ BEGIN
         THROW 50012, 'The downpayment must be at least 50% of the total price.', 1;
     END
 
-    -- Nobody else paid for the same room and dates first
-    IF EXISTS (SELECT 1 FROM Reservations x
-               WHERE x.RoomID = @RoomID
-                 AND x.ReservationID <> @ReservationID
+    -- Nobody else paid for any of these rooms on the same dates first
+    IF EXISTS (SELECT 1
+               FROM ReservationRooms mine
+               INNER JOIN ReservationRooms rr ON rr.RoomID = mine.RoomID
+                                             AND rr.ReservationID <> @ReservationID
+               INNER JOIN Reservations x ON x.ReservationID = rr.ReservationID
+               WHERE mine.ReservationID = @ReservationID
                  AND x.Status IN ('Reserved', 'Checked-In')
                  AND @CheckIn < x.CheckOutDate
                  AND @CheckOut > x.CheckInDate)
     BEGIN
         ROLLBACK TRANSACTION;
-        THROW 50003, 'This room was already taken by another guest for those dates.', 1;
+        THROW 50003, 'One of the rooms was already taken by another guest for those dates.', 1;
     END
 
-    -- Mark the room Reserved only if it is free right now
-    -- (if a guest is inside, the room keeps its Checked-In status)
+    -- Mark each room Reserved only if it is free right now
     UPDATE Rooms
     SET Status = 'Reserved'
-    WHERE RoomID = @RoomID AND Status = 'Available';
+    WHERE Status = 'Available'
+      AND RoomID IN (SELECT RoomID FROM ReservationRooms
+                     WHERE ReservationID = @ReservationID);
 
     INSERT INTO DPayments (ReservationID, PaymentType, PaymentMethod, Amount)
     VALUES (@ReservationID, 'Downpayment', @PaymentMethod, @Amount);

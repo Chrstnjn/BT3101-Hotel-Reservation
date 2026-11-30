@@ -1,5 +1,4 @@
-﻿GO
-CREATE PROCEDURE usp_ProcessBilling
+﻿CREATE PROCEDURE usp_ProcessBilling
 (
     @ReservationID INT,
     @AmountReceived DECIMAL(18,2),
@@ -16,6 +15,7 @@ BEGIN
     BEGIN TRANSACTION;
 
     DECLARE @TotalPrice DECIMAL(18,2), @Charges DECIMAL(18,2),
+            @Fees DECIMAL(18,2),
             @Paid DECIMAL(18,2), @Balance DECIMAL(18,2);
 
     SELECT @TotalPrice = TotalPrice
@@ -32,11 +32,16 @@ BEGIN
     FROM Charge
     WHERE ReservationID = @ReservationID;
 
+    SELECT @Fees = ISNULL(SUM(Amount), 0)
+    FROM AdditionalFees
+    WHERE ReservationID = @ReservationID;
+
     SELECT @Paid = ISNULL(SUM(Amount), 0)
     FROM DPayments
     WHERE ReservationID = @ReservationID;
 
-    SET @Balance = @TotalPrice + @Charges - @Paid;
+    -- Room total + overdue charges + additional fees - what was already paid
+    SET @Balance = @TotalPrice + @Charges + @Fees - @Paid;
 
     IF @Balance <= 0
     BEGIN

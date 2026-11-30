@@ -1,12 +1,8 @@
 ﻿using HotelReservation.Businesslogic.Controller;
+using HotelReservation.Model;
 using HotelReservation.UI.FrontDesk;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Text;
-using System.Windows.Forms;
 
 namespace HotelReservation.UI.Admin
 {
@@ -15,6 +11,7 @@ namespace HotelReservation.UI.Admin
         public frmAdminBillingRecords()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
         private const string DateTimeFormat = "MM/dd/yyyy hh:mm tt";
         private const string StatusCheckedOut = "Checked-Out";
@@ -130,49 +127,64 @@ namespace HotelReservation.UI.Admin
 
             DataGridViewRow row = dgvCheckOut.SelectedRows[0];
 
-            string guest = row.Cells["GuestName"].Value.ToString();
-            string number = row.Cells["ReservationNumber"].Value.ToString();
-
-            // Confirmation first
-            DialogResult confirm = MessageBox.Show(
-                $"Print the receipt of {guest}?\n\nReservation: {number}",
-                "Print Receipt",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-            if (confirm != DialogResult.Yes)
-                return;
-
-            int nights = Convert.ToInt32(row.Cells["TotalNights"].Value);
-            decimal totalCharges = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
-
-            ReceiptData data = new ReceiptData
-            {
-                ReservationNumber = number,
-                GuestName = guest,
-                PhoneNumber = row.Cells["PhoneNumber"].Value.ToString(),
-                RoomNumber = row.Cells["RoomNumber"].Value.ToString(),
-                RoomType = row.Cells["RoomTypeName"].Value.ToString(),
-                CheckIn = Convert.ToDateTime(row.Cells["CheckInDate"].Value),
-                CheckOut = Convert.ToDateTime(row.Cells["CheckOutDate"].Value),
-                CheckedInAt = Convert.ToDateTime(row.Cells["CheckedInAt"].Value),
-                CheckedOutAt = Convert.ToDateTime(row.Cells["CheckedOutAt"].Value),
-                Nights = nights,
-                Rate = nights > 0 ? totalCharges / nights : 0,
-                TotalCharges = totalCharges,
-                OverdueCharge = Convert.ToDecimal(row.Cells["Charges"].Value),   // new
-                Paid = Convert.ToDecimal(row.Cells["Paid"].Value),
-                Balance = Convert.ToDecimal(row.Cells["Balance"].Value)
-            };
-
             try
             {
-                ReceiptPrinter.Show(this, data);
+                ReservationController controller = new ReservationController();
+
+                int reservationId = Convert.ToInt32(row.Cells["ReservationID"].Value);
+                string number = row.Cells["ReservationNumber"].Value.ToString();
+                string guest = row.Cells["GuestName"].Value.ToString();
+                string phone = row.Cells["PhoneNumber"].Value?.ToString() ?? "";
+
+                DateTime checkIn = Convert.ToDateTime(row.Cells["CheckInDate"].Value);
+                DateTime checkOut = Convert.ToDateTime(row.Cells["CheckOutDate"].Value);
+                int nights = Convert.ToInt32(row.Cells["TotalNights"].Value);
+                decimal roomTotal = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
+                decimal overdue = Convert.ToDecimal(row.Cells["Charges"].Value);
+
+                List<ReservationRoomModel> rooms = controller.GetReservationRooms(reservationId);
+                DataTable fees = controller.GetAdditionalFees(reservationId);
+                decimal additional = fees.Rows.Cast<DataRow>().Sum(r => Convert.ToDecimal(r["Amount"]));
+
+                // Room transfer text (old room -> new room)
+                StringBuilder transfer = new StringBuilder();
+                foreach (DataRow t in controller.GetRoomTransfers(reservationId).Rows)
+                {
+                    transfer.AppendLine(
+                        $"Old room: {t["OldRooms"]}   New room: {t["NewRooms"]}\n" +
+                        $"Reason: {t["Reason"]}");
+                }
+
+                // Payments: the downpayment, and the balance paid at billing
+                decimal previouslyPaid = 0, paidNow = 0;
+                foreach (DataRow p in controller.GetPayments(reservationId).Rows)
+                {
+                    decimal amount = Convert.ToDecimal(p["Amount"]);
+
+                    if (p["PaymentType"].ToString() == "Full Payment")
+                        paidNow += amount;
+                    else
+                        previouslyPaid += amount;
+                }
+
+                // The amount handed over and the change are not saved, so the exact payment is shown
+                decimal received = paidNow;
+                decimal change = 0;
+
+                using (BillingReceiptForm receipt = new BillingReceiptForm(
+                    number, guest, phone, rooms, fees, transfer.ToString().TrimEnd(),
+                    checkIn, checkOut, nights, roomTotal, overdue, additional,
+                    previouslyPaid, paidNow, received, change))
+                {
+                    receipt.ShowDialog(this);
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Print Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.Message, "Receipt Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+
         private void dgvGuestsList_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
             if (dgvCheckOut.Columns[e.ColumnIndex].Name == "PhoneNumber"

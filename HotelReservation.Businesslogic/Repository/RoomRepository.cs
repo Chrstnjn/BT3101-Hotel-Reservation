@@ -15,45 +15,49 @@ namespace HotelReservation.Businesslogic.Repository
 {
     using (SqlConnection con = new SqlConnection(connectionString))
     {
-        string query = @"
-        IF EXISTS
-        (
-            SELECT 1
-            FROM Rooms
-            WHERE RoomNumber = @RoomNumber
-            AND IsActive = 0
-        )
-        BEGIN
-            UPDATE Rooms
-            SET
-                IsActive = 1,
-                RoomTypeID = @RoomTypeID,
-                Status = @Status
-            WHERE RoomNumber = @RoomNumber
-        END
-        ELSE
-        BEGIN
-            INSERT INTO Rooms
-            (
-                RoomNumber,
-                RoomTypeID,
-                Status
-            )
-            VALUES
-            (
-                @RoomNumber,
-                @RoomTypeID,
-                @Status
-            )
-        END";
+                string query = @"
+                IF EXISTS
+                (
+                    SELECT 1
+                    FROM Rooms
+                    WHERE RoomNumber = @RoomNumber
+                    AND IsActive = 0
+                )
+                BEGIN
+                    UPDATE Rooms
+                    SET
+                        IsActive = 1,
+                        RoomTypeID = @RoomTypeID,
+                        Status = @Status,
+                        Description = @Description
+                    WHERE RoomNumber = @RoomNumber
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO Rooms
+                    (
+                        RoomNumber,
+                        RoomTypeID,
+                        Status,
+                        Description
+                    )
+                    VALUES
+                    (
+                        @RoomNumber,
+                        @RoomTypeID,
+                        @Status,
+                        @Description
+                    )
+                END";
 
-        SqlCommand cmd = new SqlCommand(query, con);
+                SqlCommand cmd = new SqlCommand(query, con);
 
-        cmd.Parameters.AddWithValue("@RoomNumber", room.RoomNumber);
-        cmd.Parameters.AddWithValue("@RoomTypeID", room.RoomTypeID);
-        cmd.Parameters.AddWithValue("@Status", room.Status);
+                cmd.Parameters.AddWithValue("@RoomNumber", room.RoomNumber);
+                cmd.Parameters.AddWithValue("@RoomTypeID", room.RoomTypeID);
+                cmd.Parameters.AddWithValue("@Status", room.Status);
+                cmd.Parameters.AddWithValue("@Description", (object)room.Description ?? DBNull.Value);
 
-        con.Open();
+                con.Open();
 
         return cmd.ExecuteNonQuery() > 0;
     }
@@ -73,7 +77,8 @@ namespace HotelReservation.Businesslogic.Repository
                     rt.NumberOfBeds,
                     rt.NumberOfPersons,
                     rt.PricePerNight,
-                    r.Status
+                    r.Status,
+                    r.Description
                 FROM Rooms r
                 INNER JOIN RoomTypes rt
                     ON r.RoomTypeID = rt.RoomTypeID
@@ -145,7 +150,8 @@ namespace HotelReservation.Businesslogic.Repository
                 SET
                     RoomNumber = @RoomNumber,
                     RoomTypeID = @RoomTypeID,
-                    Status = @Status
+                    Status = @Status,
+                    Description = @Description
                 WHERE RoomID = @RoomID";
 
                 SqlCommand cmd = new SqlCommand(query, con);
@@ -154,6 +160,7 @@ namespace HotelReservation.Businesslogic.Repository
                 cmd.Parameters.AddWithValue("@RoomNumber", room.RoomNumber);
                 cmd.Parameters.AddWithValue("@RoomTypeID", room.RoomTypeID);
                 cmd.Parameters.AddWithValue("@Status", room.Status);
+                cmd.Parameters.AddWithValue("@Description", (object)room.Description ?? DBNull.Value);
 
                 con.Open();
 
@@ -211,5 +218,23 @@ namespace HotelReservation.Businesslogic.Repository
 
             return dt;
         }
+
+        public string GetRoomDescription(int roomID)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string query = "SELECT Description FROM Rooms WHERE RoomID = @RoomID";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+                cmd.Parameters.AddWithValue("@RoomID", roomID);
+
+                con.Open();
+
+                object result = cmd.ExecuteScalar();
+
+                return (result == null || result == DBNull.Value) ? "" : result.ToString();
+            }
+        }
+
     }
 }

@@ -29,6 +29,12 @@
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmFrontDashboard));
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
             btnDashboard = new Button();
             btnRoom = new Button();
             btnGuestManagement = new Button();
@@ -37,10 +43,16 @@
             btnCheckOut = new Button();
             btnBilling = new Button();
             panel5 = new Panel();
-            pnlDateAvailable = new Panel();
-            monthCalendarDate = new MonthCalendar();
+            btnDateTo = new Button();
+            pnlDateTo = new Panel();
+            monthCalendarToDate = new MonthCalendar();
+            txtDateDisplayTo = new TextBox();
+            label7 = new Label();
+            label5 = new Label();
+            pnlDateFrom = new Panel();
+            monthCalendarFromDate = new MonthCalendar();
             btnDate = new Button();
-            txtDateDisplay = new TextBox();
+            txtDateDisplayFrom = new TextBox();
             dgvAvailableRoom = new DataGridView();
             label12 = new Label();
             lblAvailRoom = new Label();
@@ -72,7 +84,8 @@
             label2 = new Label();
             pictureBox1 = new PictureBox();
             panel5.SuspendLayout();
-            pnlDateAvailable.SuspendLayout();
+            pnlDateTo.SuspendLayout();
+            pnlDateFrom.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvAvailableRoom).BeginInit();
             panel7.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvRecentReserve).BeginInit();
@@ -189,9 +202,14 @@
             // panel5
             // 
             panel5.BackColor = Color.FromArgb(19, 52, 113);
-            panel5.Controls.Add(pnlDateAvailable);
+            panel5.Controls.Add(btnDateTo);
+            panel5.Controls.Add(pnlDateTo);
+            panel5.Controls.Add(txtDateDisplayTo);
+            panel5.Controls.Add(label7);
+            panel5.Controls.Add(label5);
+            panel5.Controls.Add(pnlDateFrom);
             panel5.Controls.Add(btnDate);
-            panel5.Controls.Add(txtDateDisplay);
+            panel5.Controls.Add(txtDateDisplayFrom);
             panel5.Controls.Add(dgvAvailableRoom);
             panel5.Controls.Add(label12);
             panel5.Controls.Add(lblAvailRoom);
@@ -201,21 +219,82 @@
             panel5.Size = new Size(753, 598);
             panel5.TabIndex = 11;
             // 
-            // pnlDateAvailable
+            // btnDateTo
             // 
-            pnlDateAvailable.BackColor = SystemColors.ActiveCaption;
-            pnlDateAvailable.Controls.Add(monthCalendarDate);
-            pnlDateAvailable.Location = new Point(159, 41);
-            pnlDateAvailable.Name = "pnlDateAvailable";
-            pnlDateAvailable.Size = new Size(243, 178);
-            pnlDateAvailable.TabIndex = 36;
+            btnDateTo.BackColor = Color.White;
+            btnDateTo.BackgroundImage = (Image)resources.GetObject("btnDateTo.BackgroundImage");
+            btnDateTo.BackgroundImageLayout = ImageLayout.Stretch;
+            btnDateTo.FlatStyle = FlatStyle.Flat;
+            btnDateTo.ForeColor = Color.Transparent;
+            btnDateTo.Image = (Image)resources.GetObject("btnDateTo.Image");
+            btnDateTo.Location = new Point(615, 9);
+            btnDateTo.Name = "btnDateTo";
+            btnDateTo.Size = new Size(21, 21);
+            btnDateTo.TabIndex = 42;
+            btnDateTo.UseVisualStyleBackColor = false;
+            btnDateTo.Click += btnDateTo_Click;
             // 
-            // monthCalendarDate
+            // pnlDateTo
             // 
-            monthCalendarDate.Location = new Point(9, 9);
-            monthCalendarDate.Name = "monthCalendarDate";
-            monthCalendarDate.TabIndex = 0;
-            monthCalendarDate.DateSelected += monthCalendarDate_DateSelected;
+            pnlDateTo.BackColor = SystemColors.ActiveCaption;
+            pnlDateTo.Controls.Add(monthCalendarToDate);
+            pnlDateTo.Location = new Point(396, 37);
+            pnlDateTo.Name = "pnlDateTo";
+            pnlDateTo.Size = new Size(243, 178);
+            pnlDateTo.TabIndex = 41;
+            // 
+            // monthCalendarToDate
+            // 
+            monthCalendarToDate.Location = new Point(9, 9);
+            monthCalendarToDate.Name = "monthCalendarToDate";
+            monthCalendarToDate.TabIndex = 0;
+            monthCalendarToDate.DateSelected += monthCalendarToDate_DateSelected;
+            // 
+            // txtDateDisplayTo
+            // 
+            txtDateDisplayTo.Location = new Point(453, 8);
+            txtDateDisplayTo.Name = "txtDateDisplayTo";
+            txtDateDisplayTo.ReadOnly = true;
+            txtDateDisplayTo.Size = new Size(183, 23);
+            txtDateDisplayTo.TabIndex = 40;
+            // 
+            // label7
+            // 
+            label7.AutoSize = true;
+            label7.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            label7.ForeColor = SystemColors.Control;
+            label7.Location = new Point(400, 11);
+            label7.Name = "label7";
+            label7.Size = new Size(28, 21);
+            label7.TabIndex = 38;
+            label7.Text = "To";
+            // 
+            // label5
+            // 
+            label5.AutoSize = true;
+            label5.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            label5.ForeColor = SystemColors.Control;
+            label5.Location = new Point(366, 10);
+            label5.Name = "label5";
+            label5.Size = new Size(14, 21);
+            label5.TabIndex = 37;
+            label5.Text = ":";
+            // 
+            // pnlDateFrom
+            // 
+            pnlDateFrom.BackColor = SystemColors.ActiveCaption;
+            pnlDateFrom.Controls.Add(monthCalendarFromDate);
+            pnlDateFrom.Location = new Point(101, 34);
+            pnlDateFrom.Name = "pnlDateFrom";
+            pnlDateFrom.Size = new Size(243, 178);
+            pnlDateFrom.TabIndex = 36;
+            // 
+            // monthCalendarFromDate
+            // 
+            monthCalendarFromDate.Location = new Point(9, 9);
+            monthCalendarFromDate.Name = "monthCalendarFromDate";
+            monthCalendarFromDate.TabIndex = 0;
+            monthCalendarFromDate.DateSelected += monthCalendarDate_DateSelected;
             // 
             // btnDate
             // 
@@ -225,28 +304,52 @@
             btnDate.FlatStyle = FlatStyle.Flat;
             btnDate.ForeColor = Color.Transparent;
             btnDate.Image = (Image)resources.GetObject("btnDate.Image");
-            btnDate.Location = new Point(335, 9);
+            btnDate.Location = new Point(321, 10);
             btnDate.Name = "btnDate";
-            btnDate.Size = new Size(23, 23);
+            btnDate.Size = new Size(21, 21);
             btnDate.TabIndex = 5;
             btnDate.UseVisualStyleBackColor = false;
             btnDate.Click += btnDate_Click;
             // 
-            // txtDateDisplay
+            // txtDateDisplayFrom
             // 
-            txtDateDisplay.Location = new Point(159, 9);
-            txtDateDisplay.Name = "txtDateDisplay";
-            txtDateDisplay.ReadOnly = true;
-            txtDateDisplay.Size = new Size(183, 23);
-            txtDateDisplay.TabIndex = 6;
+            txtDateDisplayFrom.Location = new Point(159, 9);
+            txtDateDisplayFrom.Name = "txtDateDisplayFrom";
+            txtDateDisplayFrom.ReadOnly = true;
+            txtDateDisplayFrom.Size = new Size(183, 23);
+            txtDateDisplayFrom.TabIndex = 6;
             // 
             // dgvAvailableRoom
             // 
             dgvAvailableRoom.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvAvailableRoom.BackgroundColor = SystemColors.ControlLight;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = SystemColors.Control;
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle1.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle1.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle1.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dgvAvailableRoom.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvAvailableRoom.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = SystemColors.Window;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle2.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle2.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle2.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dgvAvailableRoom.DefaultCellStyle = dataGridViewCellStyle2;
             dgvAvailableRoom.Location = new Point(13, 75);
             dgvAvailableRoom.Name = "dgvAvailableRoom";
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = SystemColors.Control;
+            dataGridViewCellStyle3.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle3.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle3.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle3.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.True;
+            dgvAvailableRoom.RowHeadersDefaultCellStyle = dataGridViewCellStyle3;
             dgvAvailableRoom.Size = new Size(728, 511);
             dgvAvailableRoom.TabIndex = 4;
             // 
@@ -257,9 +360,9 @@
             label12.ForeColor = SystemColors.Control;
             label12.Location = new Point(90, 10);
             label12.Name = "label12";
-            label12.Size = new Size(46, 21);
+            label12.Size = new Size(49, 21);
             label12.TabIndex = 2;
-            label12.Text = "Date";
+            label12.Text = "From";
             // 
             // lblAvailRoom
             // 
@@ -307,9 +410,33 @@
             // dgvRecentReserve
             // 
             dgvRecentReserve.BackgroundColor = SystemColors.ControlLight;
+            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle4.BackColor = SystemColors.Control;
+            dataGridViewCellStyle4.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle4.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle4.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle4.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle4.WrapMode = DataGridViewTriState.True;
+            dgvRecentReserve.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle4;
             dgvRecentReserve.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle5.BackColor = SystemColors.Window;
+            dataGridViewCellStyle5.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle5.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle5.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle5.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle5.WrapMode = DataGridViewTriState.False;
+            dgvRecentReserve.DefaultCellStyle = dataGridViewCellStyle5;
             dgvRecentReserve.Location = new Point(13, 75);
             dgvRecentReserve.Name = "dgvRecentReserve";
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle6.BackColor = SystemColors.Control;
+            dataGridViewCellStyle6.Font = new Font("Segoe UI", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle6.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle6.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle6.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.True;
+            dgvRecentReserve.RowHeadersDefaultCellStyle = dataGridViewCellStyle6;
             dgvRecentReserve.Size = new Size(728, 511);
             dgvRecentReserve.TabIndex = 1;
             // 
@@ -594,7 +721,6 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            AutoSizeMode = AutoSizeMode.GrowAndShrink;
             BackColor = SystemColors.ControlLight;
             ClientSize = new Size(1904, 1041);
             Controls.Add(panel6);
@@ -607,11 +733,11 @@
             Controls.Add(panel5);
             Name = "frmFrontDashboard";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "frmFrontDashboard";
             Load += frmFrontDashboard_Load;
             panel5.ResumeLayout(false);
             panel5.PerformLayout();
-            pnlDateAvailable.ResumeLayout(false);
+            pnlDateTo.ResumeLayout(false);
+            pnlDateFrom.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dgvAvailableRoom).EndInit();
             panel7.ResumeLayout(false);
             panel7.PerformLayout();
@@ -677,8 +803,14 @@
         private Button btnLogout;
         private Button btnRecords;
         private Button btnDate;
-        private TextBox txtDateDisplay;
-        private Panel pnlDateAvailable;
-        private MonthCalendar monthCalendarDate;
+        private TextBox txtDateDisplayFrom;
+        private Panel pnlDateFrom;
+        private MonthCalendar monthCalendarFromDate;
+        private Label label7;
+        private Label label5;
+        private Panel pnlDateTo;
+        private MonthCalendar monthCalendarToDate;
+        private TextBox txtDateDisplayTo;
+        private Button btnDateTo;
     }
 }

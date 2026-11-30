@@ -9,6 +9,7 @@ namespace HotelReservation.UI.FrontDesk
         public frmRooms()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
 
         private void btnDashboard_Click(object sender, EventArgs e)
@@ -42,6 +43,15 @@ namespace HotelReservation.UI.FrontDesk
 
             monthCalendarDate.Visible = false;
             txtDateDisplay.Text = DateTime.Today.ToString("MM/dd/yyyy");
+
+            // View Details panel (view-only)
+            pnlRoom.Visible = false;
+            dgvRoomList.ContextMenuStrip = contextMenuStrip1;
+
+            txtRoomNumber.ReadOnly = true;
+            txtDescription.ReadOnly = true;
+            cmbRoomType.Enabled = false;
+            cmbStatus.Enabled = false;
         }
 
         //datagrid view room
@@ -77,7 +87,7 @@ namespace HotelReservation.UI.FrontDesk
         // =====================================================
         private void btnDate_Click(object sender, EventArgs e)
         {
-            monthCalendarDate.Visible = !monthCalendarDate.Visible; 
+            monthCalendarDate.Visible = !monthCalendarDate.Visible;
             pnlDateAvailable.Visible = !pnlDateAvailable.Visible;
         }
 
@@ -187,9 +197,9 @@ namespace HotelReservation.UI.FrontDesk
 
             if (result == DialogResult.Yes)
             {
-                this.Hide();                   
+                this.Hide();
                 frmLogin login = new frmLogin();
-                login.Show();                  
+                login.Show();
             }
         }
 
@@ -209,7 +219,7 @@ namespace HotelReservation.UI.FrontDesk
 
         private void btnBilling_Click(object sender, EventArgs e)
         {
-            frmBillingPayment formBillingPayment = new frmBillingPayment();
+            frmBilling formBillingPayment = new frmBilling();
             formBillingPayment.Show();
             this.Hide();
         }
@@ -219,6 +229,61 @@ namespace HotelReservation.UI.FrontDesk
             frmFrontBillingRecord formFrontBillingRecord = new frmFrontBillingRecord();
             formFrontBillingRecord.Show();
             this.Hide();
+        }
+
+        private void viewDetailsToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (dgvRoomList.SelectedRows.Count == 0)
+                return;
+
+            DataGridViewRow row = dgvRoomList.SelectedRows[0];
+
+            int roomID = Convert.ToInt32(row.Cells["RoomID"].Value);
+
+            txtRoomNumber.Text = row.Cells["RoomNumber"].Value?.ToString() ?? "";
+
+            ShowInCombo(cmbRoomType, row.Cells["RoomTypeName"].Value?.ToString());
+            ShowInCombo(cmbStatus, row.Cells["Status"].Value?.ToString());
+
+            RoomRepository repo = new RoomRepository();
+            txtDescription.Text = repo.GetRoomDescription(roomID);
+
+            pnlRoom.Visible = true;
+            pnlRoom.BringToFront();
+        }
+
+        // Puts a single value into a read-only combo so it displays reliably
+        private void ShowInCombo(ComboBox combo, string value)
+        {
+            combo.Items.Clear();
+
+            if (!string.IsNullOrEmpty(value))
+            {
+                combo.Items.Add(value);
+                combo.SelectedIndex = 0;
+            }
+        }
+
+        private void dgvRoomList_CellMouseDown(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.RowIndex >= 0 && e.Button == MouseButtons.Right)
+            {
+                dgvRoomList.ClearSelection();
+                dgvRoomList.Rows[e.RowIndex].Selected = true;
+
+                dgvRoomList.CurrentCell =
+                    dgvRoomList.Rows[e.RowIndex].Cells["RoomNumber"];
+            }
+        }
+
+        private void btnClose_Click(object sender, EventArgs e)
+        {
+            pnlRoom.Visible = false;
+        }
+
+        private void btnCancel_Click(object sender, EventArgs e)
+        {
+            pnlRoom.Visible = false;
         }
     }
 }

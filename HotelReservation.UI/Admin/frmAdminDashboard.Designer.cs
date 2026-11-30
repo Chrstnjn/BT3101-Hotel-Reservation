@@ -28,7 +28,13 @@
         /// </summary>
         private void InitializeComponent()
         {
+            DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmAdminDashboard));
+            DataGridViewCellStyle dataGridViewCellStyle10 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle11 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle12 = new DataGridViewCellStyle();
             btnRoom = new Button();
             btnDashboard = new Button();
             btnGuest = new Button();
@@ -165,9 +171,34 @@
             // 
             // dgvAvailable
             // 
+            dgvAvailable.BackgroundColor = SystemColors.ControlLight;
+            dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle7.BackColor = SystemColors.Control;
+            dataGridViewCellStyle7.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle7.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle7.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle7.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle7.WrapMode = DataGridViewTriState.True;
+            dgvAvailable.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle7;
             dgvAvailable.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle8.BackColor = SystemColors.Window;
+            dataGridViewCellStyle8.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle8.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle8.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle8.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle8.WrapMode = DataGridViewTriState.False;
+            dgvAvailable.DefaultCellStyle = dataGridViewCellStyle8;
             dgvAvailable.Location = new Point(15, 69);
             dgvAvailable.Name = "dgvAvailable";
+            dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle9.BackColor = SystemColors.Control;
+            dataGridViewCellStyle9.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle9.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle9.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle9.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle9.WrapMode = DataGridViewTriState.True;
+            dgvAvailable.RowHeadersDefaultCellStyle = dataGridViewCellStyle9;
             dgvAvailable.Size = new Size(737, 699);
             dgvAvailable.TabIndex = 1;
             // 
@@ -206,9 +237,10 @@
             panel7.Controls.Add(btnRoom);
             panel7.Controls.Add(btnGuest);
             panel7.Controls.Add(btnRecords);
-            panel7.Location = new Point(0, -1);
+            panel7.Dock = DockStyle.Left;
+            panel7.Location = new Point(0, 0);
             panel7.Name = "panel7";
-            panel7.Size = new Size(336, 1044);
+            panel7.Size = new Size(336, 1041);
             panel7.TabIndex = 48;
             // 
             // label2
@@ -397,9 +429,34 @@
             // 
             // dgvRecentBooked
             // 
+            dgvRecentBooked.BackgroundColor = SystemColors.ControlLight;
+            dataGridViewCellStyle10.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle10.BackColor = SystemColors.Control;
+            dataGridViewCellStyle10.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle10.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle10.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle10.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle10.WrapMode = DataGridViewTriState.True;
+            dgvRecentBooked.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle10;
             dgvRecentBooked.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle11.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle11.BackColor = SystemColors.Window;
+            dataGridViewCellStyle11.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle11.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle11.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle11.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle11.WrapMode = DataGridViewTriState.False;
+            dgvRecentBooked.DefaultCellStyle = dataGridViewCellStyle11;
             dgvRecentBooked.Location = new Point(17, 69);
             dgvRecentBooked.Name = "dgvRecentBooked";
+            dataGridViewCellStyle12.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle12.BackColor = SystemColors.Control;
+            dataGridViewCellStyle12.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle12.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle12.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle12.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle12.WrapMode = DataGridViewTriState.True;
+            dgvRecentBooked.RowHeadersDefaultCellStyle = dataGridViewCellStyle12;
             dgvRecentBooked.Size = new Size(730, 699);
             dgvRecentBooked.TabIndex = 2;
             // 
@@ -429,7 +486,7 @@
             Controls.Add(btnLogout);
             Controls.Add(panel7);
             Name = "frmAdminDashboard";
-            Text = "frmAdminDashboard";
+            StartPosition = FormStartPosition.CenterScreen;
             Load += frmAdminDashboard_Load;
             panel5.ResumeLayout(false);
             panel5.PerformLayout();
