@@ -12,6 +12,7 @@ namespace HotelReservation.UI.Admin
         public frmRoomManagement()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
         private void LoadRoomTypes()
         {
@@ -163,6 +164,7 @@ namespace HotelReservation.UI.Admin
             cmbStatus.Items.Add("Under Maintenance");
 
             dgvRoomList.Columns["RoomID"].Visible = false;
+            cmbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
 
         }
 
@@ -194,6 +196,7 @@ namespace HotelReservation.UI.Admin
             dgvRoomList.AllowUserToAddRows = false;
 
             dgvRoomList.Columns["RoomID"].Visible = false;
+            dgvRoomList.Columns["Description"].Visible = false;
 
             dgvRoomList.Columns["RoomNumber"].HeaderText = "Room Number";
             dgvRoomList.Columns["RoomTypeName"].HeaderText = "Room Type";
@@ -294,7 +297,8 @@ namespace HotelReservation.UI.Admin
                 {
                     RoomNumber = txtRoomNumber.Text.Trim(),
                     RoomTypeID = Convert.ToInt32(cmbRoomType.SelectedValue),
-                    Status = cmbStatus.Text
+                    Status = "Available",
+                    Description = txtDescription.Text.Trim()
                 };
 
                 bool result = controller.SaveRoom(room);
@@ -308,6 +312,7 @@ namespace HotelReservation.UI.Admin
                     pnlRoom.Visible = false;
 
                     txtRoomNumber.Clear();
+                    txtDescription.Clear();
                     cmbRoomType.SelectedIndex = -1;
                     cmbStatus.SelectedIndex = -1;
                 }
@@ -339,7 +344,8 @@ namespace HotelReservation.UI.Admin
                     RoomID = selectedRoomID,
                     RoomNumber = txtRoomNumber.Text.Trim(),
                     RoomTypeID = Convert.ToInt32(cmbRoomType.SelectedValue),
-                    Status = cmbStatus.Text
+                    Status = cmbStatus.Text,
+                    Description = txtDescription.Text.Trim()   // was missing
                 };
 
                 bool result = controller.UpdateRoom(room);
@@ -353,6 +359,7 @@ namespace HotelReservation.UI.Admin
                     pnlRoom.Visible = false;
 
                     txtRoomNumber.Clear();
+                    txtDescription.Clear();
                     cmbRoomType.SelectedIndex = -1;
                     cmbStatus.SelectedIndex = -1;
 
@@ -364,6 +371,7 @@ namespace HotelReservation.UI.Admin
         private void btnBack_Click(object sender, EventArgs e)
         {
             pnlRoom.Visible = false;
+            selectedRoomID = 0;
         }
 
         private void btnAddRoom_Click(object sender, EventArgs e)
@@ -371,13 +379,19 @@ namespace HotelReservation.UI.Admin
             selectedRoomID = 0;
 
             txtRoomNumber.Clear();
-
+            txtDescription.Clear();                 // was missing
             cmbRoomType.SelectedIndex = -1;
-            cmbStatus.SelectedIndex = -1;
 
+            SetRoomPanelReadOnly(false);            // unlock first
             btnRoomAdd.Text = "Add";
+            btnRoomAdd.Visible = true;
+            btnBack.Text = "Cancel";
 
-            pnlRoom.Visible = true;
+            cmbStatus.SelectedItem = "Available";   // default for new rooms
+            cmbStatus.Enabled = false;              // locked on create (after the helper)
+
+            pnlRoom.Visible = true;                 // was missing
+            txtRoomNumber.Focus();
         }
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
@@ -414,24 +428,19 @@ namespace HotelReservation.UI.Admin
         {
             if (dgvRoomList.SelectedRows.Count > 0)
             {
-                selectedRoomID =
-                    Convert.ToInt32(
-                        dgvRoomList.SelectedRows[0]
-                        .Cells["RoomID"].Value);
+                DataGridViewRow row = dgvRoomList.SelectedRows[0];
 
-                txtRoomNumber.Text =
-                    dgvRoomList.SelectedRows[0]
-                    .Cells["RoomNumber"].Value.ToString();
+                selectedRoomID = Convert.ToInt32(row.Cells["RoomID"].Value);
 
-                cmbStatus.Text =
-                    dgvRoomList.SelectedRows[0]
-                    .Cells["Status"].Value.ToString();
+                txtRoomNumber.Text = row.Cells["RoomNumber"].Value.ToString();
+                cmbRoomType.Text = row.Cells["RoomTypeName"].Value.ToString();
+                cmbStatus.Text = row.Cells["Status"].Value.ToString();
+                txtDescription.Text = row.Cells["Description"].Value?.ToString() ?? "";   // was missing
 
-                cmbRoomType.Text =
-                    dgvRoomList.SelectedRows[0]
-                    .Cells["RoomTypeName"].Value.ToString();
-
+                SetRoomPanelReadOnly(false);        // this already enables cmbStatus
                 btnRoomAdd.Text = "Update";
+                btnRoomAdd.Visible = true;
+                btnBack.Text = "Cancel";
 
                 pnlRoom.Visible = true;
             }
@@ -585,6 +594,35 @@ namespace HotelReservation.UI.Admin
             frmAdminBillingRecords adminBillingRecords = new frmAdminBillingRecords();
             adminBillingRecords.Show();
             this.Hide();
+        }
+
+        private void viewDetailsToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (dgvRoomList.SelectedRows.Count > 0)
+            {
+                DataGridViewRow row = dgvRoomList.SelectedRows[0];
+
+                selectedRoomID = Convert.ToInt32(row.Cells["RoomID"].Value);
+
+                txtRoomNumber.Text = row.Cells["RoomNumber"].Value.ToString();
+                cmbRoomType.Text = row.Cells["RoomTypeName"].Value.ToString();
+                cmbStatus.Text = row.Cells["Status"].Value.ToString();
+                txtDescription.Text = row.Cells["Description"].Value?.ToString() ?? "";
+
+                SetRoomPanelReadOnly(true);
+
+                btnRoomAdd.Visible = false;      // nothing to save in view mode
+                btnBack.Text = "Close";          // see note below
+
+                pnlRoom.Visible = true;
+            }
+        }
+        private void SetRoomPanelReadOnly(bool readOnly)
+        {
+            txtRoomNumber.ReadOnly = readOnly;
+            txtDescription.ReadOnly = readOnly;
+            cmbRoomType.Enabled = !readOnly;
+            cmbStatus.Enabled = !readOnly;
         }
     }
 }

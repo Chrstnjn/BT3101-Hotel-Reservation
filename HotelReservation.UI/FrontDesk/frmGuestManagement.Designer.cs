@@ -29,6 +29,9 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmGuestManagement));
             dgvGuestsList = new DataGridView();
             btnBilling = new Button();
@@ -93,9 +96,33 @@
             dgvGuestsList.AllowUserToAddRows = false;
             dgvGuestsList.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvGuestsList.BackgroundColor = SystemColors.ActiveCaption;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = SystemColors.Control;
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle1.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle1.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle1.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dgvGuestsList.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvGuestsList.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = SystemColors.Window;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle2.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle2.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle2.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dgvGuestsList.DefaultCellStyle = dataGridViewCellStyle2;
             dgvGuestsList.Location = new Point(24, 173);
             dgvGuestsList.Name = "dgvGuestsList";
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = SystemColors.Control;
+            dataGridViewCellStyle3.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle3.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle3.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle3.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.True;
+            dgvGuestsList.RowHeadersDefaultCellStyle = dataGridViewCellStyle3;
             dgvGuestsList.Size = new Size(1465, 683);
             dgvGuestsList.TabIndex = 0;
             dgvGuestsList.CellFormatting += dgvGuestsList_CellFormatting;
@@ -274,7 +301,7 @@
             textBox2.ReadOnly = true;
             textBox2.Size = new Size(52, 29);
             textBox2.TabIndex = 46;
-            textBox2.Text = "(+63) -/";
+            textBox2.Text = "(+63)";
             // 
             // textBox1
             // 
@@ -284,13 +311,13 @@
             textBox1.ReadOnly = true;
             textBox1.Size = new Size(52, 29);
             textBox1.TabIndex = 45;
-            textBox1.Text = "(+63) -/";
+            textBox1.Text = "(+63)";
             // 
             // btnCancel
             // 
             btnCancel.BackColor = Color.Firebrick;
             btnCancel.FlatStyle = FlatStyle.Popup;
-            btnCancel.Font = new Font("Constantia", 9.75F, FontStyle.Bold);
+            btnCancel.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
             btnCancel.ForeColor = SystemColors.ButtonHighlight;
             btnCancel.Location = new Point(342, 587);
             btnCancel.Name = "btnCancel";
@@ -304,7 +331,7 @@
             // 
             btnSave.BackColor = Color.Green;
             btnSave.FlatStyle = FlatStyle.Popup;
-            btnSave.Font = new Font("Constantia", 9.75F, FontStyle.Bold);
+            btnSave.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
             btnSave.ForeColor = SystemColors.ButtonHighlight;
             btnSave.Location = new Point(222, 587);
             btnSave.Name = "btnSave";
@@ -670,7 +697,6 @@
             Controls.Add(panel1);
             Name = "frmGuestManagement";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "frmGuestManagement";
             Load += frmGuestManagement_Load;
             ((System.ComponentModel.ISupportInitialize)dgvGuestsList).EndInit();
             pnlAddGuest.ResumeLayout(false);

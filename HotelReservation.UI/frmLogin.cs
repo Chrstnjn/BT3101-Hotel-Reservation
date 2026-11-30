@@ -10,6 +10,7 @@ namespace HotelReservation.UI
         public frmLogin()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
 
         private void btnLogin_Click(object sender, EventArgs e)

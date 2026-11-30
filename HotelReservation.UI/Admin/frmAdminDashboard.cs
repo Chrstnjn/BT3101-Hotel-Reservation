@@ -9,6 +9,7 @@ namespace HotelReservation.UI.Admin
         public frmAdminDashboard()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
         private const string PesoFormat = "₱#,##0.00";
         private const string DateTimeFormat = "MM/dd/yyyy hh:mm tt";

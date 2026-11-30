@@ -1,5 +1,4 @@
-﻿GO
-CREATE PROCEDURE usp_CheckInReservation
+﻿CREATE PROCEDURE usp_CheckInReservation
 (
     @ReservationID INT
 )
@@ -10,27 +9,36 @@ BEGIN
 
     BEGIN TRANSACTION;
 
-    DECLARE @RoomID INT;
-
-    SELECT @RoomID = RoomID
-    FROM Reservations
-    WHERE ReservationID = @ReservationID AND Status = 'Reserved';
-
-    IF @RoomID IS NULL
+    IF NOT EXISTS (SELECT 1 FROM Reservations
+                   WHERE ReservationID = @ReservationID AND Status = 'Reserved')
     BEGIN
         ROLLBACK TRANSACTION;
         THROW 50006, 'Only a Reserved reservation can be checked in.', 1;
     END
 
-    -- The room must be empty
-    IF EXISTS (SELECT 1 FROM Reservations
-               WHERE RoomID = @RoomID AND Status = 'Checked-In')
+    IF NOT EXISTS (SELECT 1 FROM ReservationRooms WHERE ReservationID = @ReservationID)
     BEGIN
         ROLLBACK TRANSACTION;
-        THROW 50014, 'The previous guest has not checked out of this room yet.', 1;
+        THROW 50015, 'This reservation has no rooms.', 1;
     END
 
-    UPDATE Rooms SET Status = 'Checked-In' WHERE RoomID = @RoomID;
+    -- Every room must be empty
+    IF EXISTS (SELECT 1
+               FROM ReservationRooms mine
+               INNER JOIN ReservationRooms rr ON rr.RoomID = mine.RoomID
+                                             AND rr.ReservationID <> @ReservationID
+               INNER JOIN Reservations x ON x.ReservationID = rr.ReservationID
+               WHERE mine.ReservationID = @ReservationID
+                 AND x.Status = 'Checked-In')
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50014, 'The previous guest has not checked out of one of these rooms yet.', 1;
+    END
+
+    UPDATE Rooms
+    SET Status = 'Checked-In'
+    WHERE RoomID IN (SELECT RoomID FROM ReservationRooms
+                     WHERE ReservationID = @ReservationID);
 
     UPDATE Reservations
     SET Status = 'Checked-In',

@@ -117,6 +117,7 @@
             // 
             // panel1
             // 
+            panel1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             panel1.BackColor = Color.FromArgb(215, 218, 224);
             panel1.Controls.Add(pictureBox1);
             panel1.Controls.Add(label1);
@@ -126,7 +127,7 @@
             panel1.Controls.Add(txtUsername);
             panel1.Controls.Add(label2);
             panel1.Controls.Add(label3);
-            panel1.Location = new Point(683, 156);
+            panel1.Location = new Point(742, 157);
             panel1.Name = "panel1";
             panel1.Size = new Size(448, 684);
             panel1.TabIndex = 7;

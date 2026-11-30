@@ -28,6 +28,9 @@
         /// </summary>
         private void InitializeComponent()
         {
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmFrontBillingRecord));
             btnRecords = new Button();
             btnLogout = new Button();
@@ -185,13 +188,36 @@
             // 
             dgvCheckOut.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvCheckOut.BackgroundColor = SystemColors.ActiveCaption;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = SystemColors.Control;
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 11.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle1.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle1.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle1.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dgvCheckOut.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvCheckOut.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = SystemColors.Window;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle2.ForeColor = SystemColors.ControlText;
+            dataGridViewCellStyle2.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle2.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dgvCheckOut.DefaultCellStyle = dataGridViewCellStyle2;
             dgvCheckOut.GridColor = SystemColors.InactiveCaption;
             dgvCheckOut.Location = new Point(24, 173);
             dgvCheckOut.Name = "dgvCheckOut";
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = SystemColors.Control;
+            dataGridViewCellStyle3.Font = new Font("Segoe UI", 11.25F);
+            dataGridViewCellStyle3.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle3.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle3.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.True;
+            dgvCheckOut.RowHeadersDefaultCellStyle = dataGridViewCellStyle3;
             dgvCheckOut.Size = new Size(1465, 683);
             dgvCheckOut.TabIndex = 86;
-            dgvCheckOut.CellFormatting += dgvGuestsList_CellFormatting;
             // 
             // txtSearch
             // 
@@ -326,7 +352,7 @@
             Controls.Add(panel1);
             Controls.Add(panel3);
             Name = "frmFrontBillingRecord";
-            Text = "frmFrontBillingRecord";
+            StartPosition = FormStartPosition.CenterScreen;
             Load += frmFrontBillingRecord_Load;
             ((System.ComponentModel.ISupportInitialize)dgvCheckOut).EndInit();
             panel1.ResumeLayout(false);

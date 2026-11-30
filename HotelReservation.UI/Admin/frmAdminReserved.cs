@@ -16,6 +16,7 @@ namespace HotelReservation.UI.Admin
         public frmAdminReserved()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
         //  RECENTLY BOOKED (Reserved, Checked-In, Checked-Out)
         // =====================================================

@@ -63,5 +63,29 @@ namespace HotelReservation.Businesslogic.Controller
         {
             return repo.GetAvailableRoomsForStay(checkIn, checkOut);
         }
+
+        public DataTable GetAvailableRooms(DateTime from, DateTime to)
+        {
+            return repo.GetAvailableRooms(from, to);   // use your repository field name
+        }
+
+        public List<ReservationRoomModel> GetReservationRooms(int reservationId)
+        {
+            return repo.GetReservationRooms(reservationId);
+        }
+        public void TransferRooms(int reservationId, List<int> roomIds, string reason)
+        {
+            repo.TransferRooms(reservationId, roomIds, reason);
+        }
+
+        public void TransferCheckedInRooms(int reservationId, List<int> roomIds, string reason)
+        {
+            repo.TransferCheckedInRooms(reservationId, roomIds, reason);
+        }
+        public DataTable GetRoomTransfers(int reservationId) => repo.GetRoomTransfers(reservationId);
+        public DataTable GetAdditionalFees(int reservationId) => repo.GetAdditionalFees(reservationId);
+        public void AddAdditionalFee(int reservationId, string description, decimal amount) => repo.AddAdditionalFee(reservationId, description, amount);
+
+        public DataTable GetPayments(int reservationId) => repo.GetPayments(reservationId);
     }
 }

@@ -14,10 +14,10 @@ BEGIN
         rt.NumberOfBeds,
         rt.NumberOfPersons,
         rt.PricePerNight,
-        'Available' AS Status
+        'Available' AS Status,
+        rm.Description
     FROM Rooms rm
-    INNER JOIN RoomTypes rt
-        ON rm.RoomTypeID = rt.RoomTypeID
+    INNER JOIN RoomTypes rt ON rm.RoomTypeID = rt.RoomTypeID
     WHERE
         rm.IsActive = 1
         AND rt.IsActive = 1
@@ -25,16 +25,18 @@ BEGIN
         AND NOT EXISTS
         (
             SELECT 1
-            FROM Reservations r
-            WHERE r.RoomID = rm.RoomID
-            AND r.Status IN ('Reserved', 'Checked-In')
-            AND r.CheckInDate < @CheckOut
-            AND CASE
-                    WHEN r.Status = 'Checked-In'
-                         AND r.CheckOutDate < GETDATE()
-                    THEN DATEADD(DAY, 1, CAST(GETDATE() AS DATE))
-                    ELSE r.CheckOutDate
-                END > @CheckIn
+            FROM ReservationRooms rr
+            INNER JOIN Reservations r ON r.ReservationID = rr.ReservationID
+            WHERE rr.RoomID = rm.RoomID
+              AND r.Status IN ('Reserved', 'Checked-In')
+              AND r.CheckInDate < @CheckOut
+              AND CASE
+                      WHEN r.Status = 'Checked-In'
+                           AND r.CheckOutDate < GETDATE()
+                      THEN DATEADD(DAY, 1, CAST(GETDATE() AS DATE))
+                      ELSE r.CheckOutDate
+                  END > @CheckIn
         )
     ORDER BY CAST(rm.RoomNumber AS INT);
 END
+GO

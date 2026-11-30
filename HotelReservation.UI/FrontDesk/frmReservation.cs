@@ -1,5 +1,4 @@
 ﻿using HotelReservation.Businesslogic.Controller;
-using HotelReservation.Businesslogic.Repository;
 using HotelReservation.Model;
 using System.Data;
 using System.Text;
@@ -13,15 +12,21 @@ namespace HotelReservation.UI.FrontDesk
         private const int CheckOutHour = 12;   // 12:00 PM
         private const string DateTimeFormat = "MM/dd/yyyy hh:mm tt";
         private const string PesoFormat = "₱#,##0.00";
-        private const decimal DownpaymentRate = 0.50m;   // downpayment = 50% of the total             
+        private const decimal DownpaymentRate = 0.50m;   // downpayment = 50% of the total
         private int? editingReservationId; // ===== Edit mode =====
 
         // ===== Selected values =====
         private int? selectedGuestId;
-        private int? selectedRoomId;
-        private decimal selectedRoomPrice;
         private DateTime? checkInDate;
         private DateTime? checkOutDate;
+
+        // ===== Selected rooms (one reservation can have many rooms) =====
+        private readonly List<ReservationRoomModel> selectedRooms = new List<ReservationRoomModel>();
+
+        private int SelectedCapacity => selectedRooms.Sum(r => r.MaxPersons);
+        private decimal SelectedRatePerNight => selectedRooms.Sum(r => r.RatePerNight);
+
+        private bool loadingRooms;   // true while the room list is being rebuilt
 
         // ===== Downpayment =====
         private int? downpaymentReservationId;
@@ -30,6 +35,7 @@ namespace HotelReservation.UI.FrontDesk
         public frmReservation()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
 
         private void frmReservation_Load(object sender, EventArgs e)
@@ -39,7 +45,6 @@ namespace HotelReservation.UI.FrontDesk
 
             pnlReservationDetails.Visible = false;
             pnlGuestList.Visible = false;
-            pnlRoomList.Visible = false;
             pnlDownpayment.Visible = false;
 
             // Can only select today and future dates
@@ -50,22 +55,17 @@ namespace HotelReservation.UI.FrontDesk
             numberOfGuest.Minimum = 1;
             numberOfGuest.Value = 1;
 
+            // Room No. only displays the chosen rooms
+            txtRoomNo.ReadOnly = true;
+
+            // Room list is always visible under Room No.
+            pnlRoomList.Visible = true;
+
+            // Room Description panel: vertical scroll
+            pnlInclusion.AutoScroll = true;
+            BuildRoomDescriptionRows();
+
             SetupDownpaymentControls();
-        }
-
-        private void SetupDownpaymentControls()
-        {
-            cboPaymentMethod.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboPaymentMethod.Items.Clear();
-            cboPaymentMethod.Items.AddRange(new object[]
-            {
-                "Cash", "GCash", "Maya", "Credit/Debit Card", "Bank Transfer"
-            });
-
-            // The default maximum of a NumericUpDown is 100, which is too small for money
-            numPaymentReceived.DecimalPlaces = 2;
-            numPaymentReceived.Minimum = 0;
-            numPaymentReceived.Maximum = 10000000;
         }
 
         // =====================================================
@@ -86,20 +86,22 @@ namespace HotelReservation.UI.FrontDesk
             string status = dgvReservationList.Rows[e.RowIndex].Cells["Status"].Value.ToString();
 
             bool isPending = status == "Pending Downpayment";
-            bool isAwaiting = status == "Reserved";
+            bool isReserved = status == "Reserved";
+
+            // Checked-In, Checked-Out and Cancelled have no actions
+            if (!isPending && !isReserved)
+                return;
 
             // Pending: Edit, Process Payment, Cancel
             EditToolStripMenuItem.Visible = isPending;
             processPaymentToolStripMenuItem.Visible = isPending;
 
-            // Reserved: only after the downpayment is done
-            awaitCheckInToolStripMenuItem.Visible = isAwaiting;
+            // Reserved: Reservation Form, Check-In, Cancel
+            printFormToolStripMenuItem.Visible = isReserved;
+            awaitCheckInToolStripMenuItem.Visible = isReserved;
 
-            cancelToolStripMenuItem.Visible = isPending || isAwaiting;
-
-            // Checked-In, Checked-Out and Cancelled have no actions, so do not show an empty menu
-            if (!isPending && !isAwaiting)
-                return;
+            viewDetailsToolStripMenuItem.Visible = false;
+            cancelToolStripMenuItem.Visible = true;
 
             contextMenuStrip1.Show(Cursor.Position);
         }
@@ -107,6 +109,23 @@ namespace HotelReservation.UI.FrontDesk
         // =====================================================
         //  DOWNPAYMENT
         // =====================================================
+        private void SetupDownpaymentControls()
+        {
+            // Cash is the only payment method
+            txtPaymentMethod.Text = "Cash";
+            txtPaymentMethod.ReadOnly = true;
+
+            txtDpReservationID.ReadOnly = true;
+            txtDpFullName.ReadOnly = true;
+
+            pnlInclusionPayment.AutoScroll = true;
+
+            // The default maximum of a NumericUpDown is 100, which is too small for money
+            numPaymentReceived.DecimalPlaces = 2;
+            numPaymentReceived.Minimum = 0;
+            numPaymentReceived.Maximum = 10000000;
+        }
+
         private void processPaymentToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (dgvReservationList.CurrentRow == null)
@@ -114,29 +133,39 @@ namespace HotelReservation.UI.FrontDesk
 
             DataGridViewRow row = dgvReservationList.CurrentRow;
 
-            downpaymentReservationId = Convert.ToInt32(row.Cells["ReservationID"].Value);
+            int reservationId = Convert.ToInt32(row.Cells["ReservationID"].Value);
+            downpaymentReservationId = reservationId;
 
             int nights = Convert.ToInt32(row.Cells["TotalNights"].Value);
-            decimal subtotal = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
-            decimal rate = nights > 0 ? subtotal / nights : 0;
+            decimal totalPrice = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
+            decimal ratePerNight = Convert.ToDecimal(row.Cells["RatePerNight"].Value);   // combined rate of all rooms
 
+            // Summary
             txtDpReservationID.Text = row.Cells["ReservationNumber"].Value.ToString();
             txtDpFullName.Text = row.Cells["GuestName"].Value.ToString();
-
-            lblDpRoomType.Text = row.Cells["RoomTypeName"].Value.ToString();
-            lblDpRate.Text = rate.ToString(PesoFormat);
+            lblDpRate.Text = ratePerNight.ToString(PesoFormat);
             lblDpTotalNights.Text = nights.ToString();
-            lblDpSubtotal.Text = subtotal.ToString(PesoFormat);
+            lblDpTotalPrice.Text = totalPrice.ToString(PesoFormat);
 
-            downpaymentAmount = Math.Round(subtotal * DownpaymentRate, 2);
+            // Downpayment = 50% of the total
+            downpaymentAmount = Math.Round(totalPrice * DownpaymentRate, 2);
             lblAmountToPay.Text = downpaymentAmount.ToString(PesoFormat);
 
+            // Payment
+            txtPaymentMethod.Text = "Cash";
             numPaymentReceived.Value = 0;
-            cboPaymentMethod.SelectedIndex = -1;
             lblChange.Text = "-";
 
+            // Show the panel first so the price column can line up with its header
             pnlDownpayment.Visible = true;
             pnlDownpayment.BringToFront();
+
+            // Rooms of this reservation with their descriptions and prices
+            ReservationController controller = new ReservationController();
+            List<ReservationRoomModel> rooms = controller.GetReservationRooms(reservationId);
+            BuildRoomRows(pnlInclusionPayment, rooms, lblPaymentPriceHeader);
+
+            numPaymentReceived.Focus();
         }
 
         private void numPaymentReceived_ValueChanged(object sender, EventArgs e)
@@ -155,38 +184,62 @@ namespace HotelReservation.UI.FrontDesk
 
         private void btnDpProcess_Click(object sender, EventArgs e)
         {
-            if (downpaymentReservationId == null)
+            if (downpaymentReservationId == null || dgvReservationList.CurrentRow == null)
                 return;
-
-            if (cboPaymentMethod.SelectedIndex < 0)
-            {
-                ShowWarning("Please select a payment method.", "Payment Method Required");
-                return;
-            }
 
             if (numPaymentReceived.Value < downpaymentAmount)
             {
                 ShowWarning($"The payment received must be at least {downpaymentAmount.ToString(PesoFormat)}.",
                     "Payment Not Enough");
+                numPaymentReceived.Focus();
                 return;
             }
+
+            decimal received = numPaymentReceived.Value;
+            decimal change = received - downpaymentAmount;
+
+            DialogResult confirm = MessageBox.Show(
+                $"Receive {downpaymentAmount.ToString(PesoFormat)} (Cash) for {txtDpReservationID.Text}?\n" +
+                $"Payment received: {received.ToString(PesoFormat)}\n" +
+                $"Change: {change.ToString(PesoFormat)}",
+                "Confirm Downpayment", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes)
+                return;
+
+            // ===== Copy everything the receipt needs (before the panel and grid refresh) =====
+            int reservationId = downpaymentReservationId.Value;
+            decimal paid = downpaymentAmount;
+            string reservationNumber = txtDpReservationID.Text;
+            string guestName = txtDpFullName.Text;
+
+            DataGridViewRow row = dgvReservationList.CurrentRow;
+            int nights = Convert.ToInt32(row.Cells["TotalNights"].Value);
+            decimal totalPrice = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
+
+            DateTime checkIn = Convert.ToDateTime(row.Cells["CheckInDate"].Value);     // <-- dito
+            DateTime checkOut = Convert.ToDateTime(row.Cells["CheckOutDate"].Value);   // <-- dito
+            string phone = row.Cells["PhoneNumber"].Value?.ToString() ?? "";           // <-- dito
 
             try
             {
                 ReservationController controller = new ReservationController();
-                controller.ConfirmDownpayment(downpaymentReservationId.Value, downpaymentAmount, cboPaymentMethod.Text);
+                controller.ConfirmDownpayment(reservationId, paid, "Cash");
 
-                MessageBox.Show(
-                    $"Downpayment received.\nChange: {(numPaymentReceived.Value - downpaymentAmount).ToString(PesoFormat)}\n\n" +
-                    "The reservation is now Reserved.",
-                    "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                List<ReservationRoomModel> rooms = controller.GetReservationRooms(reservationId);
 
                 CloseDownpaymentPanel();
                 LoadReservations();   // new status and counters
+
+                using (DownpaymentReceiptForm receipt = new DownpaymentReceiptForm(
+                    reservationNumber, guestName, phone, rooms, checkIn, checkOut,
+                    nights, totalPrice, paid, received, change, "Cash"))
+                {
+                    receipt.ShowDialog(this);
+                }
             }
             catch (Exception ex)
             {
-                // For example: "This room was already taken by another guest."
                 MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -195,6 +248,17 @@ namespace HotelReservation.UI.FrontDesk
         {
             pnlDownpayment.Visible = false;
             downpaymentReservationId = null;
+            downpaymentAmount = 0;
+
+            txtDpReservationID.Clear();
+            txtDpFullName.Clear();
+            lblDpRate.Text = "-";
+            lblDpTotalNights.Text = "-";
+            lblDpTotalPrice.Text = "-";
+            lblAmountToPay.Text = "-";
+            lblChange.Text = "-";
+            numPaymentReceived.Value = 0;
+            pnlInclusionPayment.Controls.Clear();
         }
 
         // =====================================================
@@ -311,17 +375,22 @@ namespace HotelReservation.UI.FrontDesk
                     checkOutDate.Value);
 
             SetupReadOnlyGrid(dgvRoomList);
+            dgvRoomList.MultiSelect = true;   // Ctrl+Click / Shift+Click for many rooms
 
+            // Hidden: used by the code, not shown to the user
             dgvRoomList.Columns["RoomID"].Visible = false;
+            dgvRoomList.Columns["Description"].Visible = false;
+            dgvRoomList.Columns["Status"].Visible = false;   // every listed room is available
 
             dgvRoomList.Columns["RoomNumber"].HeaderText = "Room Number";
             dgvRoomList.Columns["RoomTypeName"].HeaderText = "Room Type";
             dgvRoomList.Columns["NumberOfBeds"].HeaderText = "No. of Beds";
             dgvRoomList.Columns["NumberOfPersons"].HeaderText = "Maximum Guest";
             dgvRoomList.Columns["PricePerNight"].HeaderText = "Price/Night";
-            dgvRoomList.Columns["Status"].HeaderText = "Status";
-
             dgvRoomList.Columns["PricePerNight"].DefaultCellStyle.Format = PesoFormat;
+
+            dgvRoomList.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvRoomList.RowHeadersVisible = false;
         }
 
         private void LoadReservations()
@@ -420,6 +489,8 @@ namespace HotelReservation.UI.FrontDesk
         private void btnCancelGuest_Click(object sender, EventArgs e)
         {
             pnlGuestList.Visible = false;
+            txtGuestName.Clear();
+            selectedGuestId = null;
         }
 
         // =====================================================
@@ -467,6 +538,8 @@ namespace HotelReservation.UI.FrontDesk
             }
 
             pnlCheckInDate.Visible = false;
+            ClearRoomSelection();      // new dates = pick the rooms again
+            RefreshRoomList();
             UpdateTotalNights();
         }
 
@@ -476,49 +549,62 @@ namespace HotelReservation.UI.FrontDesk
             txtCheckOutDate.Text = checkOutDate.Value.ToString(DateTimeFormat);
 
             pnlCheckOutDate.Visible = false;
+            ClearRoomSelection();      // new dates = pick the rooms again
+            RefreshRoomList();
             UpdateTotalNights();
         }
 
         // =====================================================
-        //  ROOM
+        //  ROOM (multiple rooms per reservation)
         // =====================================================
-       private void btnSelectR_Click(object sender, EventArgs e)
-{
-    if (!RequireGuest() || !RequireDates())
-        return;
 
-    if (GetNights() <= 0)
-    {
-        ShowWarning("Check-out date must be after the check-in date.", "Invalid Dates");
-        return;
-    }
+        // Loads the available rooms once both dates are known
+        private void RefreshRoomList()
+        {
+            loadingRooms = true;
+            try
+            {
+                if (!checkInDate.HasValue || !checkOutDate.HasValue || GetNights() <= 0)
+                {
+                    dgvRoomList.DataSource = null;
+                    return;
+                }
 
-    // The rooms depend on the dates, so load them again every time
-    LoadRoomsForStay();
-    FilterRooms();
+                LoadRoomsForStay();
+                FilterRooms();
+                HighlightSelectedRooms();
+            }
+            finally
+            {
+                loadingRooms = false;
+            }
+        }
 
-    if (dgvRoomList.Rows.Count == 0)
-    {
-        MessageBox.Show(
-            $"No available room for {numberOfGuest.Value} guest(s) on those dates.",
-            "No Room Available", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        return;
-    }
+        // Re-select the rooms that were already chosen
+        private void HighlightSelectedRooms()
+        {
+            dgvRoomList.ClearSelection();
 
-    pnlRoomList.Visible = true;
-}
+            foreach (DataGridViewRow row in dgvRoomList.Rows)
+            {
+                int roomId = Convert.ToInt32(row.Cells["RoomID"].Value);
+
+                if (selectedRooms.Any(r => r.RoomID == roomId))
+                    row.Selected = true;
+            }
+        }
 
         private void FilterRooms()
         {
             if (dgvRoomList.DataSource is not DataTable dt)
                 return;
 
-            int guestCount = (int)numberOfGuest.Value;
             string search = EscapeFilter(txtSearchRoom.Text);
 
+            // The guests can be split across rooms.
+            // The capacity is checked when the rooms are selected.
             dt.DefaultView.RowFilter =
-                $"NumberOfPersons >= {guestCount} " +
-                $"AND Status = 'Available' " +
+                $"Status = 'Available' " +
                 $"AND (" +
                 $"Convert(RoomNumber, 'System.String') LIKE '%{search}%' OR " +
                 $"RoomTypeName LIKE '%{search}%')";
@@ -526,51 +612,192 @@ namespace HotelReservation.UI.FrontDesk
 
         private void txtSearchRoom_TextChanged(object sender, EventArgs e)
         {
-            FilterRooms();
+            loadingRooms = true;
+            try
+            {
+                FilterRooms();
+                HighlightSelectedRooms();
+            }
+            finally
+            {
+                loadingRooms = false;
+            }
         }
 
         private void numberOfGuest_ValueChanged(object sender, EventArgs e)
         {
-            // The room was chosen for the old number of guests, so choose again
-            FilterRooms();
-            ClearRoomSelection();
+            // Capacity is checked when the rooms are selected and when the reservation is saved
         }
 
+        // The highlighted rows go into Room No., Room Description, rate and total
         private void btnSelectRoom_Click(object sender, EventArgs e)
         {
-            if (dgvRoomList.CurrentRow == null)
+            if (dgvRoomList.SelectedRows.Count == 0)
             {
-                ShowWarning("Please select a room first.", "Room Required");
+                ShowWarning("Please select at least one room.", "Room Required");
                 return;
             }
 
-            DataGridViewRow row = dgvRoomList.CurrentRow;
+            List<ReservationRoomModel> picked = dgvRoomList.SelectedRows
+                .Cast<DataGridViewRow>()
+                .OrderBy(r => r.Index)
+                .Select(r => new ReservationRoomModel
+                {
+                    RoomID = Convert.ToInt32(r.Cells["RoomID"].Value),
+                    RoomNumber = r.Cells["RoomNumber"].Value.ToString(),
+                    RoomTypeName = r.Cells["RoomTypeName"].Value.ToString(),
+                    RatePerNight = Convert.ToDecimal(r.Cells["PricePerNight"].Value),
+                    MaxPersons = Convert.ToInt32(r.Cells["NumberOfPersons"].Value),
+                    Description = r.Cells["Description"].Value?.ToString() ?? ""
+                })
+                .ToList();
 
-            selectedRoomId = Convert.ToInt32(row.Cells["RoomID"].Value);
-            selectedRoomPrice = Convert.ToDecimal(row.Cells["PricePerNight"].Value);
+            int guests = (int)numberOfGuest.Value;
+            int capacity = picked.Sum(r => r.MaxPersons);
 
-            txtRoomNumber.Text = row.Cells["RoomNumber"].Value.ToString();
-            lblRoomType.Text = row.Cells["RoomTypeName"].Value.ToString();
-            lblRate.Text = selectedRoomPrice.ToString(PesoFormat);
+            if (capacity < guests)
+            {
+                ShowWarning(
+                    $"The selected room(s) can only hold {capacity} guest(s), but there are {guests} guests.\nPlease select more rooms.",
+                    "Not Enough Capacity");
+                return;
+            }
 
-            UpdateTotalPrice();
-            pnlRoomList.Visible = false;
-        }
+            selectedRooms.Clear();
+            selectedRooms.AddRange(picked);
 
-        private void btnCancelRoom_Click(object sender, EventArgs e)
-        {
-            pnlRoomList.Visible = false;
+            RefreshRoomSummary();
         }
 
         private void ClearRoomSelection()
         {
-            selectedRoomId = null;
-            selectedRoomPrice = 0;
+            selectedRooms.Clear();
+            RefreshRoomSummary();
+        }
 
-            txtRoomNumber.Clear();
-            lblRoomType.Text = "-";
-            lblRate.Text = "-";
+        // Reservation form: description rows of the selected rooms
+        private void BuildRoomDescriptionRows()
+        {
+            BuildRoomRows(pnlInclusion, selectedRooms, lblPriceHeader);
+        }
 
+        // One row per room: name + price on one line, description below
+        // (used by the reservation form and by the downpayment panel)
+        private void BuildRoomRows(Panel panel, List<ReservationRoomModel> rooms, Control priceHeader)
+        {
+            panel.SuspendLayout();
+            panel.AutoScrollPosition = new Point(0, 0);
+            panel.Controls.Clear();
+
+            Font font = new Font("Calibri", 12F);
+            Font boldFont = new Font("Calibri", 12F, FontStyle.Bold);
+
+            const int pad = 10;
+            const int priceWidth = 150;
+
+            if (rooms.Count == 0)
+            {
+                panel.Controls.Add(new Label
+                {
+                    AutoSize = true,
+                    Text = "-",
+                    Font = font,
+                    Location = new Point(pad, pad)
+                });
+
+                panel.ResumeLayout();
+                return;
+            }
+
+            int usableWidth = panel.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
+
+            // Center the price under its header
+            int priceLeft = usableWidth - priceWidth - pad;
+
+            if (priceHeader != null)
+            {
+                Point headerOnScreen = priceHeader.PointToScreen(Point.Empty);
+                int headerCenterX = panel.PointToClient(headerOnScreen).X + priceHeader.Width / 2;
+                priceLeft = Math.Min(headerCenterX - priceWidth / 2, priceLeft);
+            }
+
+            int descWidth = priceLeft - pad * 2;
+            int y = pad;
+
+            foreach (ReservationRoomModel room in rooms)
+            {
+                string description = string.IsNullOrWhiteSpace(room.Description)
+                    ? "No description."
+                    : room.Description;
+
+                Label lblTitle = new Label
+                {
+                    AutoSize = false,
+                    Font = boldFont,
+                    Width = descWidth,
+                    Height = 26,
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    Location = new Point(pad, y),
+                    Text = $"Room {room.RoomNumber} ({room.RoomTypeName})"
+                };
+
+                Label lblPrice = new Label
+                {
+                    AutoSize = false,
+                    Font = boldFont,
+                    Width = priceWidth,
+                    Height = 26,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Location = new Point(priceLeft, y),
+                    Text = room.RatePerNight.ToString(PesoFormat)
+                };
+
+                Label lblDesc = new Label
+                {
+                    AutoSize = true,
+                    Font = font,
+                    MaximumSize = new Size(descWidth, 0),
+                    Location = new Point(pad, y + 28),
+                    Text = description
+                };
+
+                panel.Controls.Add(lblTitle);
+                panel.Controls.Add(lblPrice);
+                panel.Controls.Add(lblDesc);
+
+                y += 28 + lblDesc.GetPreferredSize(new Size(descWidth, 0)).Height + 8;
+
+                // Thin separator between rooms
+                panel.Controls.Add(new Label
+                {
+                    AutoSize = false,
+                    BorderStyle = BorderStyle.Fixed3D,
+                    Height = 2,
+                    Width = usableWidth - pad * 2,
+                    Location = new Point(pad, y)
+                });
+
+                y += 12;
+            }
+
+            panel.ResumeLayout();
+        }
+
+        // Room No., combined rate, room description rows and total
+        private void RefreshRoomSummary()
+        {
+            if (selectedRooms.Count == 0)
+            {
+                txtRoomNo.Clear();
+                lblRate.Text = "-";
+            }
+            else
+            {
+                txtRoomNo.Text = string.Join(", ", selectedRooms.Select(r => r.RoomNumber));
+                lblRate.Text = SelectedRatePerNight.ToString(PesoFormat);   // combined rate
+            }
+
+            BuildRoomDescriptionRows();
             UpdateTotalPrice();
         }
 
@@ -592,8 +819,8 @@ namespace HotelReservation.UI.FrontDesk
         {
             int nights = GetNights();
 
-            lblTotalPrice.Text = nights > 0 && selectedRoomPrice > 0
-                ? (nights * selectedRoomPrice).ToString(PesoFormat)
+            lblTotalPrice.Text = nights > 0 && selectedRooms.Count > 0
+                ? (nights * SelectedRatePerNight).ToString(PesoFormat)
                 : "-";
         }
 
@@ -609,9 +836,10 @@ namespace HotelReservation.UI.FrontDesk
             monthCalendarCheckIn.MinDate = DateTime.Today;
             monthCalendarCheckOut.MinDate = DateTime.Today.AddDays(1);
 
-            // Guests and room
+            // Guests and rooms
             numberOfGuest.Value = 1;
             ClearRoomSelection();
+            RefreshRoomList();   // empties the list because the dates are cleared
 
             // Summary
             UpdateTotalNights();
@@ -632,9 +860,18 @@ namespace HotelReservation.UI.FrontDesk
             if (!RequireDates())
                 return;
 
-            if (selectedRoomId == null || string.IsNullOrWhiteSpace(txtRoomNumber.Text))
+            if (selectedRooms.Count == 0)
             {
-                ShowWarning("Please select a room.", "Room Required");
+                ShowWarning("Please select at least one room.", "Room Required");
+                return;
+            }
+
+            int guests = (int)numberOfGuest.Value;
+
+            if (SelectedCapacity < guests)
+            {
+                ShowWarning($"The selected room(s) can only hold {SelectedCapacity} guest(s), but there are {guests} guests.\nPlease select more rooms.",
+                    "Not Enough Capacity");
                 return;
             }
 
@@ -651,13 +888,14 @@ namespace HotelReservation.UI.FrontDesk
             ReservationModel reservation = new ReservationModel
             {
                 GuestID = selectedGuestId.Value,
-                RoomID = selectedRoomId.Value,
+                RoomID = selectedRooms[0].RoomID,          // primary room
                 CheckInDate = checkInDate.Value,
                 CheckOutDate = checkOutDate.Value,
-                NumberOfGuests = (int)numberOfGuest.Value,
+                NumberOfGuests = guests,
                 TotalNights = nights,
-                RatePerNight = selectedRoomPrice,
-                TotalPrice = nights * selectedRoomPrice
+                RatePerNight = SelectedRatePerNight,       // combined rate of all rooms
+                TotalPrice = nights * SelectedRatePerNight,
+                Rooms = selectedRooms.ToList()
             };
 
             try
@@ -694,6 +932,32 @@ namespace HotelReservation.UI.FrontDesk
             }
         }
 
+        // Cancel: clears all the information and closes the form
+        private void btnReserveCancel_Click(object sender, EventArgs e)
+        {
+            // Leave edit mode if the user was editing (this also resets the form)
+            if (editingReservationId != null)
+            {
+                ExitEditMode();
+            }
+            else
+            {
+                ResetReservationDetails();
+            }
+
+            // Clear the guest and the search boxes
+            txtGuestName.Clear();
+            selectedGuestId = null;
+            txtSearchRoom.Clear();
+            txtSearchGuest.Clear();
+
+            // Close the popups and the form
+            pnlGuestList.Visible = false;
+            pnlCheckInDate.Visible = false;
+            pnlCheckOutDate.Visible = false;
+            pnlReservationDetails.Visible = false;
+        }
+
         // =====================================================
         //  SEARCH RESERVATIONS
         // =====================================================
@@ -716,6 +980,7 @@ namespace HotelReservation.UI.FrontDesk
                 $"RoomTypeName LIKE '%{search}%' OR " +
                 $"Status LIKE '%{search}%'";
         }
+
         // =====================================================
         //  EDIT RESERVATION
         // =====================================================
@@ -732,7 +997,7 @@ namespace HotelReservation.UI.FrontDesk
             selectedGuestId = Convert.ToInt32(row.Cells["GuestID"].Value);
             txtGuestName.Text = row.Cells["GuestName"].Value.ToString();
 
-            // Number of guests first, because changing it clears the room
+            selectedRooms.Clear();
             numberOfGuest.Value = Convert.ToInt32(row.Cells["NumberOfGuests"].Value);
 
             // Dates
@@ -742,14 +1007,13 @@ namespace HotelReservation.UI.FrontDesk
             txtCheckOutDate.Text = checkOutDate.Value.ToString(DateTimeFormat);
             monthCalendarCheckOut.MinDate = checkInDate.Value.Date.AddDays(1);
 
-            // Room
-            selectedRoomId = Convert.ToInt32(row.Cells["RoomID"].Value);
-            selectedRoomPrice = Convert.ToDecimal(row.Cells["RatePerNight"].Value);
-            txtRoomNumber.Text = row.Cells["RoomNumber"].Value.ToString();
-            lblRoomType.Text = row.Cells["RoomTypeName"].Value.ToString();
-            lblRate.Text = selectedRoomPrice.ToString(PesoFormat);
+            // Rooms (many), loaded from the database
+            ReservationController controller = new ReservationController();
+            selectedRooms.AddRange(controller.GetReservationRooms(editingReservationId.Value));
 
-            UpdateTotalNights();   // also updates the total price
+            RefreshRoomList();      // available rooms, with the saved ones highlighted
+            UpdateTotalNights();
+            RefreshRoomSummary();   // also updates the total price
 
             // Edit mode: the guest cannot be changed
             btnSelectG.Enabled = false;
@@ -770,7 +1034,7 @@ namespace HotelReservation.UI.FrontDesk
         }
 
         // =====================================================
-        //  CANCEL RESERVATION
+        //  CANCEL RESERVATION (right-click > Cancel)
         // =====================================================
         private void cancelToolStripMenuItem_Click(object sender, EventArgs e)
         {
@@ -787,7 +1051,7 @@ namespace HotelReservation.UI.FrontDesk
             string message = $"Cancel reservation {number} of {guest}?";
 
             if (status == "Reserved")
-                message += "\n\nThe room will be available again.";
+                message += "\n\nThe rooms will be available again.";
 
             DialogResult confirm = MessageBox.Show(message, "Cancel Reservation",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
@@ -811,11 +1075,9 @@ namespace HotelReservation.UI.FrontDesk
             }
         }
 
-        private void btnReserveCancel_Click(object sender, EventArgs e)
-        {
-            pnlReservationDetails.Visible = false;
-        }
-
+        // =====================================================
+        //  NAVIGATION
+        // =====================================================
         private void awaitCheckInToolStripMenuItem_Click(object sender, EventArgs e)
         {
             frmCheckIn frmCheckInGo = new frmCheckIn();
@@ -836,16 +1098,19 @@ namespace HotelReservation.UI.FrontDesk
             frontCheckIn.Show();
             this.Hide();
         }
+
         private void btnGuestManagement_Click(object sender, EventArgs e)
         {
             new frmGuestManagement().Show();
             Hide();
         }
+
         private void btnRoom_Click(object sender, EventArgs e)
         {
             new frmRooms().Show();
             Hide();
         }
+
         private void btnCheckOut_Click(object sender, EventArgs e)
         {
             frmCheckOut formCheckOut = new frmCheckOut();
@@ -855,7 +1120,7 @@ namespace HotelReservation.UI.FrontDesk
 
         private void btnBilling_Click(object sender, EventArgs e)
         {
-            frmBillingPayment formBillingPayment = new frmBillingPayment();
+            frmBilling formBillingPayment = new frmBilling();
             formBillingPayment.Show();
             this.Hide();
         }
@@ -870,10 +1135,10 @@ namespace HotelReservation.UI.FrontDesk
         private void btnLogout_Click(object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show(
-           "Are you sure you want to log out?",
-           "Log Out",
-           MessageBoxButtons.YesNo,
-           MessageBoxIcon.Question);
+                "Are you sure you want to log out?",
+                "Log Out",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
             if (result == DialogResult.Yes)
             {
@@ -883,5 +1148,70 @@ namespace HotelReservation.UI.FrontDesk
             }
         }
 
+        // ===== Receipts for a saved (Reserved) reservation =====
+        private bool TryGetReceiptData(out DataGridViewRow row, out List<ReservationRoomModel> rooms)
+        {
+            row = dgvReservationList.CurrentRow;
+            rooms = null;
+
+            if (row == null)
+                return false;
+
+            string status = row.Cells["Status"].Value.ToString();
+
+            if (status != "Reserved" && status != "Checked-In")
+            {
+                ShowWarning("A receipt is only available after the downpayment is paid.", "No Receipt");
+                return false;
+            }
+
+            int reservationId = Convert.ToInt32(row.Cells["ReservationID"].Value);
+            rooms = new ReservationController().GetReservationRooms(reservationId);
+            return true;
+        }
+        private void printFormToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (!TryGetReceiptData(out DataGridViewRow row, out List<ReservationRoomModel> rooms))
+                return;
+
+            decimal totalPrice = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
+            decimal paid = Math.Round(totalPrice * DownpaymentRate, 2);
+
+            using (ReservationFormReceiptForm form = new ReservationFormReceiptForm(
+                row.Cells["ReservationNumber"].Value.ToString(),
+                row.Cells["GuestName"].Value.ToString(),
+                row.Cells["PhoneNumber"].Value?.ToString() ?? "",
+                rooms,
+                Convert.ToDateTime(row.Cells["CheckInDate"].Value),
+                Convert.ToDateTime(row.Cells["CheckOutDate"].Value),
+                Convert.ToInt32(row.Cells["TotalNights"].Value),
+                Convert.ToInt32(row.Cells["NumberOfGuests"].Value),
+                totalPrice, paid))
+            {
+                form.ShowDialog(this);
+            }
+        }
+
+        private void btnDpReceipt_Click(object sender, EventArgs e)
+        {
+            if (!TryGetReceiptData(out DataGridViewRow row, out List<ReservationRoomModel> rooms))
+                return;
+
+            decimal totalPrice = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
+            decimal paid = Math.Round(totalPrice * DownpaymentRate, 2);
+
+            using (DownpaymentReceiptForm receipt = new DownpaymentReceiptForm(
+                row.Cells["ReservationNumber"].Value.ToString(),
+                row.Cells["GuestName"].Value.ToString(),
+                row.Cells["PhoneNumber"].Value?.ToString() ?? "",
+                rooms,
+                Convert.ToDateTime(row.Cells["CheckInDate"].Value),
+                Convert.ToDateTime(row.Cells["CheckOutDate"].Value),
+                Convert.ToInt32(row.Cells["TotalNights"].Value),
+                totalPrice, paid, paid, 0m, "Cash"))
+            {
+                receipt.ShowDialog(this);
+            }
+        }
     }
 }

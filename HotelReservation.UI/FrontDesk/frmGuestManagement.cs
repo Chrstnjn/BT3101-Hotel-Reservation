@@ -9,6 +9,7 @@ namespace HotelReservation.UI.FrontDesk
         public frmGuestManagement()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
 
         private void LoadGuests()
@@ -362,7 +363,7 @@ namespace HotelReservation.UI.FrontDesk
 
         private void btnBilling_Click(object sender, EventArgs e)
         {
-            frmBillingPayment formBillingPayment = new frmBillingPayment();
+            frmBilling formBillingPayment = new frmBilling();
             formBillingPayment.Show();
             this.Hide();
         }

@@ -1,4 +1,5 @@
 ﻿using HotelReservation.Businesslogic.Controller;
+using HotelReservation.Model;
 using System.Data;
 
 namespace HotelReservation.UI.FrontDesk
@@ -8,16 +9,31 @@ namespace HotelReservation.UI.FrontDesk
         public frmCheckIn()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
+
         private const string DateTimeFormat = "MM/dd/yyyy hh:mm tt";
+        private const string PesoFormat = "₱#,##0.00";
         private const string StatusAwaiting = "Reserved";
 
         private DataTable reservations;
+
+        // ===== Transfer room =====
+        private int? transferReservationId;
+        private DateTime transferCheckIn, transferCheckOut;
+        private int transferGuests;
+        private string transferOldRooms = "";
+        private readonly List<ReservationRoomModel> newRooms = new List<ReservationRoomModel>();
+
         private void frmCheckIn_Load(object sender, EventArgs e)
         {
             LoadAwaitingCheckIns();
+            SetupTransferControls();
         }
 
+        // =====================================================
+        //  CHECK-IN LIST
+        // =====================================================
         private void LoadAwaitingCheckIns()
         {
             ReservationController controller = new ReservationController();
@@ -25,15 +41,22 @@ namespace HotelReservation.UI.FrontDesk
 
             // The guests who arrive first are shown first
             reservations.DefaultView.Sort = "CheckInDate ASC";
-            dgvCheckIn.DataSource = reservations.DefaultView;
 
-            // Read-only grid
-            dgvCheckIn.ReadOnly = true;
+            // Grid look (set before the data so no empty row appears)
             dgvCheckIn.AllowUserToAddRows = false;
             dgvCheckIn.AllowUserToDeleteRows = false;
             dgvCheckIn.AllowUserToResizeRows = false;
+            dgvCheckIn.ReadOnly = true;
             dgvCheckIn.MultiSelect = false;
+            dgvCheckIn.RowHeadersVisible = false;
             dgvCheckIn.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvCheckIn.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvCheckIn.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvCheckIn.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+
+            dgvCheckIn.DataSource = null;
+            dgvCheckIn.AutoGenerateColumns = true;
+            dgvCheckIn.DataSource = reservations.DefaultView;
 
             // Hidden columns (the data is still there for later)
             dgvCheckIn.Columns["ReservationID"].Visible = false;
@@ -41,7 +64,6 @@ namespace HotelReservation.UI.FrontDesk
             dgvCheckIn.Columns["RoomID"].Visible = false;
             dgvCheckIn.Columns["RatePerNight"].Visible = false;
             dgvCheckIn.Columns["Status"].Visible = false;
-            dgvCheckIn.Columns["NumberOfGuests"].Visible = false;
             dgvCheckIn.Columns["TotalPrice"].Visible = false;
 
             dgvCheckIn.Columns["ReservationNumber"].HeaderText = "Reservation Number";
@@ -50,6 +72,8 @@ namespace HotelReservation.UI.FrontDesk
             dgvCheckIn.Columns["PhoneNumber"].DisplayIndex = dgvCheckIn.Columns["GuestName"].DisplayIndex + 1;
             dgvCheckIn.Columns["RoomNumber"].HeaderText = "Room Number";
             dgvCheckIn.Columns["RoomTypeName"].HeaderText = "Room Type";
+            dgvCheckIn.Columns["NumberOfGuests"].HeaderText = "No. of Guest(s)";
+            dgvCheckIn.Columns["NumberOfGuests"].DisplayIndex = dgvCheckIn.Columns["RoomTypeName"].DisplayIndex + 1;
             dgvCheckIn.Columns["CheckInDate"].HeaderText = "Check-In Date";
             dgvCheckIn.Columns["CheckOutDate"].HeaderText = "Check-Out Date";
             dgvCheckIn.Columns["TotalNights"].HeaderText = "Total Night(s)";
@@ -58,8 +82,11 @@ namespace HotelReservation.UI.FrontDesk
             dgvCheckIn.Columns["CheckOutDate"].DefaultCellStyle.Format = DateTimeFormat;
 
             ApplyCheckInFilter();
+
+            dgvCheckIn.ClearSelection();
         }
-        //Phone number format
+
+        // Phone number format
         private void dgvCheckIn_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
             if (dgvCheckIn.Columns[e.ColumnIndex].Name == "PhoneNumber"
@@ -80,22 +107,23 @@ namespace HotelReservation.UI.FrontDesk
 
             string search = EscapeFilter(txtSearch.Text);
 
-            if (search.Length > 0)
+            if (!string.IsNullOrWhiteSpace(txtSearch.Text))
             {
                 filter += " AND (" +
                           $"ReservationNumber LIKE '%{search}%' OR " +
                           $"GuestName LIKE '%{search}%' OR " +
                           $"PhoneNumber LIKE '%{search}%' OR " +
                           $"Convert(RoomNumber, 'System.String') LIKE '%{search}%' OR " +
+                          $"Convert(NumberOfGuests, 'System.String') LIKE '%{search}%' OR " +
                           $"RoomTypeName LIKE '%{search}%')";
             }
 
             reservations.DefaultView.RowFilter = filter;
 
-            // Count of all guests who are waiting to check in
             int total = reservations.Select($"Status = '{StatusAwaiting}'").Length;
             lblAwaitingCount.Text = total.ToString();
         }
+
         private void txtSearch_TextChanged(object sender, EventArgs e)
         {
             ApplyCheckInFilter();
@@ -133,11 +161,9 @@ namespace HotelReservation.UI.FrontDesk
         // =====================================================
         private void dgvCheckIn_CellMouseDown(object sender, DataGridViewCellMouseEventArgs e)
         {
-            // Only a right-click on a data row (not the header)
             if (e.Button != MouseButtons.Right || e.RowIndex < 0)
                 return;
 
-            // Select the row that was clicked
             dgvCheckIn.ClearSelection();
             dgvCheckIn.Rows[e.RowIndex].Selected = true;
 
@@ -161,15 +187,16 @@ namespace HotelReservation.UI.FrontDesk
             string number = row.Cells["ReservationNumber"].Value.ToString();
             string guest = row.Cells["GuestName"].Value.ToString();
             string room = row.Cells["RoomNumber"].Value.ToString();
+            string guests = row.Cells["NumberOfGuests"].Value.ToString();
             DateTime arrival = Convert.ToDateTime(row.Cells["CheckInDate"].Value);
 
             string message =
                 $"Check in {guest}?\n\n" +
                 $"Reservation: {number}\n" +
                 $"Room: {room}\n" +
+                $"No. of Guest(s): {guests}\n" +
                 $"Check-Out: {Convert.ToDateTime(row.Cells["CheckOutDate"].Value).ToString(DateTimeFormat)}";
 
-            // The reservation is for another day
             if (arrival.Date > DateTime.Today)
                 message += $"\n\nNote: the check-in date is {arrival:MM/dd/yyyy}, not today.";
 
@@ -187,7 +214,7 @@ namespace HotelReservation.UI.FrontDesk
                 MessageBox.Show($"{guest} is now checked in to room {room}.", "Check-In Successful",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                LoadAwaitingCheckIns();   // the guest leaves this list
+                LoadAwaitingCheckIns();
             }
             catch (Exception ex)
             {
@@ -225,7 +252,7 @@ namespace HotelReservation.UI.FrontDesk
                 MessageBox.Show("The reservation was cancelled.", "Cancelled",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                LoadAwaitingCheckIns();   // the guest leaves this list
+                LoadAwaitingCheckIns();
             }
             catch (Exception ex)
             {
@@ -233,13 +260,401 @@ namespace HotelReservation.UI.FrontDesk
             }
         }
 
+        // =====================================================
+        //  TRANSFER ROOM
+        // =====================================================
+        private void SetupTransferControls()
+        {
+            pnlTransfer.Visible = false;
+            pnlTransferRoomList.Visible = false;
+
+            txtReservationID.ReadOnly = true;
+            txtFullName.ReadOnly = true;
+            txtNumberOfGuest.ReadOnly = true;
+            txtRoom.ReadOnly = true;     // old room(s), then the new room(s) after choosing
+
+            txtOther.Visible = false;
+            txtOther.Multiline = true;
+
+            cboReason.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboReason.Items.Clear();
+            cboReason.Items.AddRange(new object[]
+            {
+                "Guest request",
+                "Room not clean",
+                "Aircon / TV not working",
+                "Noise complaint",
+                "Room under maintenance",
+                "Other"
+            });
+
+            pnlInclusionTransfer.AutoScroll = true;
+        }
+
+        private void transferRoomToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if (dgvCheckIn.CurrentRow == null)
+                return;
+
+            DataGridViewRow row = dgvCheckIn.CurrentRow;
+
+            transferReservationId = Convert.ToInt32(row.Cells["ReservationID"].Value);
+            transferCheckIn = Convert.ToDateTime(row.Cells["CheckInDate"].Value);
+            transferCheckOut = Convert.ToDateTime(row.Cells["CheckOutDate"].Value);
+            transferGuests = Convert.ToInt32(row.Cells["NumberOfGuests"].Value);
+            transferOldRooms = row.Cells["RoomNumber"].Value.ToString();
+
+            txtReservationID.Text = row.Cells["ReservationNumber"].Value.ToString();
+            txtFullName.Text = row.Cells["GuestName"].Value.ToString();
+            txtNumberOfGuest.Text = transferGuests.ToString();
+
+            ResetTransferSelection();
+            txtRoom.Text = transferOldRooms;      // show the old rooms before choosing new ones
+            txtRoom.ForeColor = Color.Gray;
+
+            cboReason.SelectedIndex = -1;
+            txtOther.Clear();
+            txtOther.Visible = false;
+
+            pnlTransfer.Visible = true;
+            pnlTransfer.BringToFront();
+        }
+
+        // "Other" shows the text box
+        private void cmbReason_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            bool other = cboReason.Text == "Other";
+            txtOther.Visible = other;
+
+            if (other)
+                txtOther.Focus();
+            else
+                txtOther.Clear();
+        }
+
+        // Same look for the room list everywhere (small font, fixed row height, no empty row)
+        private void SetupRoomListGrid()
+        {
+            dgvRoomList.AllowUserToAddRows = false;
+            dgvRoomList.AllowUserToDeleteRows = false;
+            dgvRoomList.AllowUserToResizeRows = false;
+            dgvRoomList.ReadOnly = true;
+            dgvRoomList.MultiSelect = true;   // Ctrl+Click / Shift+Click
+            dgvRoomList.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvRoomList.RowHeadersVisible = false;
+
+            dgvRoomList.DefaultCellStyle.Font = new Font("Segoe UI", 9F);
+            dgvRoomList.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dgvRoomList.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvRoomList.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+            dgvRoomList.RowTemplate.Height = 28;
+            dgvRoomList.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        }
+
+        // Opens the list of free rooms for the same dates
+        private void btnRoomSelect_Click(object sender, EventArgs e)
+        {
+            if (transferReservationId == null)
+                return;
+
+            SetupRoomListGrid();   // before the data, so the rows get the right height
+
+            ReservationController controller = new ReservationController();
+            dgvRoomList.DataSource =
+                controller.GetAvailableRoomsForStay(transferCheckIn, transferCheckOut);
+
+            dgvRoomList.Columns["RoomID"].Visible = false;
+            dgvRoomList.Columns["Description"].Visible = false;
+            dgvRoomList.Columns["Status"].Visible = false;
+
+            dgvRoomList.Columns["RoomNumber"].HeaderText = "Room Number";
+            dgvRoomList.Columns["RoomTypeName"].HeaderText = "Room Type";
+            dgvRoomList.Columns["NumberOfBeds"].HeaderText = "No. of Beds";
+            dgvRoomList.Columns["NumberOfPersons"].HeaderText = "Maximum Guest";
+            dgvRoomList.Columns["PricePerNight"].HeaderText = "Price/Night";
+            dgvRoomList.Columns["PricePerNight"].DefaultCellStyle.Format = PesoFormat;
+
+            txtSearchRoom.Clear();
+
+            if (dgvRoomList.Rows.Count == 0)
+            {
+                MessageBox.Show("No other room is available on those dates.",
+                    "No Room Available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            // Re-highlight what was chosen before
+            dgvRoomList.ClearSelection();
+            foreach (DataGridViewRow r in dgvRoomList.Rows)
+            {
+                int id = Convert.ToInt32(r.Cells["RoomID"].Value);
+                if (newRooms.Any(n => n.RoomID == id))
+                    r.Selected = true;
+            }
+
+            if (newRooms.Count == 0)
+                dgvRoomList.CurrentCell = null;
+
+            pnlTransferRoomList.Visible = true;
+            pnlTransferRoomList.BringToFront();
+        }
+
+        private void txtSearchRoom_TextChanged(object sender, EventArgs e)
+        {
+            if (dgvRoomList.DataSource is not DataTable dt)
+                return;
+
+            string search = EscapeFilter(txtSearchRoom.Text);
+
+            dt.DefaultView.RowFilter =
+                $"Convert(RoomNumber, 'System.String') LIKE '%{search}%' OR " +
+                $"RoomTypeName LIKE '%{search}%'";
+        }
+
+        // The highlighted rooms replace the old rooms in the text box and fill the description panel
+        private void btnRoomListSelect_Click(object sender, EventArgs e)
+        {
+            if (dgvRoomList.SelectedRows.Count == 0)
+            {
+                MessageBox.Show("Please select at least one room.", "Room Required",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            List<ReservationRoomModel> picked = dgvRoomList.SelectedRows
+                .Cast<DataGridViewRow>()
+                .OrderBy(r => r.Index)
+                .Select(r => new ReservationRoomModel
+                {
+                    RoomID = Convert.ToInt32(r.Cells["RoomID"].Value),
+                    RoomNumber = r.Cells["RoomNumber"].Value.ToString(),
+                    RoomTypeName = r.Cells["RoomTypeName"].Value.ToString(),
+                    RatePerNight = Convert.ToDecimal(r.Cells["PricePerNight"].Value),
+                    MaxPersons = Convert.ToInt32(r.Cells["NumberOfPersons"].Value),
+                    Description = r.Cells["Description"].Value?.ToString() ?? ""
+                })
+                .ToList();
+
+            int capacity = picked.Sum(r => r.MaxPersons);
+
+            if (capacity < transferGuests)
+            {
+                MessageBox.Show(
+                    $"The selected room(s) can only hold {capacity} guest(s), but there are {transferGuests} guests.\nPlease select more rooms.",
+                    "Not Enough Capacity", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            newRooms.Clear();
+            newRooms.AddRange(picked);
+
+            txtRoom.Text = string.Join(", ", newRooms.Select(r => r.RoomNumber));
+            txtRoom.ForeColor = Color.Black;
+            BuildRoomRows(pnlInclusionTransfer, newRooms);
+            pnlTransferRoomList.Visible = false;
+        }
+
+        private void btnTransfer_Click(object sender, EventArgs e)
+        {
+            if (transferReservationId == null)
+                return;
+
+            if (newRooms.Count == 0)
+            {
+                MessageBox.Show("Please select the new room.", "Room Required",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (cboReason.SelectedIndex < 0)
+            {
+                MessageBox.Show("Please select a reason.", "Reason Required",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                cboReason.Focus();
+                return;
+            }
+
+            string reason = cboReason.Text;
+
+            if (reason == "Other")
+            {
+                if (string.IsNullOrWhiteSpace(txtOther.Text))
+                {
+                    MessageBox.Show("Please type the reason.", "Reason Required",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtOther.Focus();
+                    return;
+                }
+
+                reason = "Other: " + txtOther.Text.Trim();
+            }
+
+            string newNos = string.Join(", ", newRooms.Select(r => r.RoomNumber));
+
+            DialogResult confirm = MessageBox.Show(
+                $"Transfer {txtFullName.Text} ({txtReservationID.Text})?\n\n" +
+                $"From: {transferOldRooms}\n" +
+                $"To: {newNos}\n" +
+                $"New rate per night: {newRooms.Sum(r => r.RatePerNight).ToString(PesoFormat)}\n" +
+                $"Reason: {reason}",
+                "Confirm Transfer", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes)
+                return;
+
+            try
+            {
+                ReservationController controller = new ReservationController();
+                controller.TransferRooms(
+                    transferReservationId.Value,
+                    newRooms.Select(r => r.RoomID).ToList(),
+                    reason);
+
+                MessageBox.Show($"The guest was transferred to room {newNos}.", "Transfer Successful",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                CloseTransferPanel();
+                LoadAwaitingCheckIns();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Cancel: clears everything and closes
+        private void btnCancel_Click(object sender, EventArgs e)
+        {
+            CloseTransferPanel();
+        }
+
+        // Clears the chosen new rooms (the text box is set by the caller)
+        private void ResetTransferSelection()
+        {
+            newRooms.Clear();
+            BuildRoomRows(pnlInclusionTransfer, newRooms);
+        }
+
+        private void CloseTransferPanel()
+        {
+            pnlTransfer.Visible = false;
+            pnlTransferRoomList.Visible = false;
+
+            transferReservationId = null;
+            transferOldRooms = "";
+
+            txtReservationID.Clear();
+            txtFullName.Clear();
+            txtNumberOfGuest.Clear();
+            txtRoom.Clear();
+            txtSearchRoom.Clear();
+            cboReason.SelectedIndex = -1;
+            txtOther.Clear();
+            txtOther.Visible = false;
+
+            ResetTransferSelection();
+        }
+
+        // One row per room: name + price, description below
+        private void BuildRoomRows(Panel panel, List<ReservationRoomModel> rooms)
+        {
+            panel.SuspendLayout();
+            panel.AutoScrollPosition = new Point(0, 0);
+            panel.Controls.Clear();
+
+            Font font = new Font("Calibri", 12F);
+            Font boldFont = new Font("Calibri", 12F, FontStyle.Bold);
+
+            const int pad = 10;
+            const int priceWidth = 150;
+
+            if (rooms.Count == 0)
+            {
+                panel.Controls.Add(new Label
+                {
+                    AutoSize = true,
+                    Text = "-",
+                    Font = font,
+                    Location = new Point(pad, pad)
+                });
+
+                panel.ResumeLayout();
+                return;
+            }
+
+            int usableWidth = panel.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
+            int priceLeft = usableWidth - priceWidth - pad;
+            int descWidth = priceLeft - pad * 2;
+            int y = pad;
+
+            foreach (ReservationRoomModel room in rooms)
+            {
+                string description = string.IsNullOrWhiteSpace(room.Description)
+                    ? "No description."
+                    : room.Description;
+
+                Label lblTitle = new Label
+                {
+                    AutoSize = false,
+                    Font = boldFont,
+                    Width = descWidth,
+                    Height = 26,
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    Location = new Point(pad, y),
+                    Text = $"Room {room.RoomNumber} ({room.RoomTypeName})"
+                };
+
+                Label lblPrice = new Label
+                {
+                    AutoSize = false,
+                    Font = boldFont,
+                    Width = priceWidth,
+                    Height = 26,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Location = new Point(priceLeft, y),
+                    Text = room.RatePerNight.ToString(PesoFormat)
+                };
+
+                Label lblDesc = new Label
+                {
+                    AutoSize = true,
+                    Font = font,
+                    MaximumSize = new Size(descWidth, 0),
+                    Location = new Point(pad, y + 28),
+                    Text = description
+                };
+
+                panel.Controls.Add(lblTitle);
+                panel.Controls.Add(lblPrice);
+                panel.Controls.Add(lblDesc);
+
+                y += 28 + lblDesc.GetPreferredSize(new Size(descWidth, 0)).Height + 8;
+
+                panel.Controls.Add(new Label
+                {
+                    AutoSize = false,
+                    BorderStyle = BorderStyle.Fixed3D,
+                    Height = 2,
+                    Width = usableWidth - pad * 2,
+                    Location = new Point(pad, y)
+                });
+
+                y += 12;
+            }
+
+            panel.ResumeLayout();
+        }
+
+        // =====================================================
+        //  NAVIGATION
+        // =====================================================
         private void btnLogout_Click(object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show(
-             "Are you sure you want to log out?",
-             "Log Out",
-             MessageBoxButtons.YesNo,
-             MessageBoxIcon.Question);
+                "Are you sure you want to log out?",
+                "Log Out",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
             if (result == DialogResult.Yes)
             {
@@ -286,7 +701,7 @@ namespace HotelReservation.UI.FrontDesk
 
         private void btnBilling_Click(object sender, EventArgs e)
         {
-            frmBillingPayment formBillingPayment = new frmBillingPayment();
+            frmBilling formBillingPayment = new frmBilling();
             formBillingPayment.Show();
             this.Hide();
         }

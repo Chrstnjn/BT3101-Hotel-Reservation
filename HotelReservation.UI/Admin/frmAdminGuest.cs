@@ -1,11 +1,5 @@
 ﻿using HotelReservation.Businesslogic.Controller;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
 
 namespace HotelReservation.UI.Admin
 {
@@ -14,6 +8,7 @@ namespace HotelReservation.UI.Admin
         public frmAdminGuest()
         {
             InitializeComponent();
+            ScreenFit.Apply(this);
         }
 
         private void btnLogout_Click(object sender, EventArgs e)
