@@ -3,6 +3,8 @@
     @ReservationID INT,
     @RoomID INT,
     @RoomIDs VARCHAR(500),
+    @ValidIDType VARCHAR(50) = NULL,
+    @ValidIDNumber VARCHAR(50) = NULL,
     @CheckInDate DATETIME,
     @CheckOutDate DATETIME,
     @NumberOfGuests INT,
@@ -58,6 +60,8 @@ BEGIN
 
     UPDATE Reservations
     SET RoomID = @RoomID,
+        ValidIDType = @ValidIDType,
+        ValidIDNumber = @ValidIDNumber,
         CheckInDate = @CheckInDate,
         CheckOutDate = @CheckOutDate,
         NumberOfGuests = @NumberOfGuests,
@@ -77,4 +81,3 @@ BEGIN
 
     COMMIT TRANSACTION;
 END
-GO

@@ -48,13 +48,37 @@
             dgvCheckIn = new DataGridView();
             label2 = new Label();
             contextMenuStrip1 = new ContextMenuStrip(components);
+            viewDetailsToolStripMenuItem = new ToolStripMenuItem();
             processCheckToolStripMenuItem = new ToolStripMenuItem();
-            cancelToolStripMenuItem = new ToolStripMenuItem();
             transferRoomToolStripMenuItem = new ToolStripMenuItem();
+            cancelToolStripMenuItem = new ToolStripMenuItem();
             btnRecords = new Button();
             panel1 = new Panel();
             label4 = new Label();
             panel2 = new Panel();
+            pnlViewDetails = new Panel();
+            panel16 = new Panel();
+            lblPriceHeader = new Label();
+            label45 = new Label();
+            pnlVdRooms = new Panel();
+            lblDescription = new Label();
+            panel4 = new Panel();
+            label7 = new Label();
+            panel5 = new Panel();
+            lblVdIdStatus = new Label();
+            label12 = new Label();
+            txtVdReferenceNo = new TextBox();
+            label11 = new Label();
+            txtVdValidID = new TextBox();
+            txtVdNumberOfGuest = new TextBox();
+            label8 = new Label();
+            label9 = new Label();
+            label10 = new Label();
+            txtVdReservationID = new TextBox();
+            txtVdFullName = new TextBox();
+            panel9 = new Panel();
+            label13 = new Label();
+            button1 = new Button();
             panel3 = new Panel();
             pnlTransfer = new Panel();
             pnlTransferRoomList = new Panel();
@@ -90,6 +114,12 @@
             contextMenuStrip1.SuspendLayout();
             panel1.SuspendLayout();
             panel2.SuspendLayout();
+            pnlViewDetails.SuspendLayout();
+            panel16.SuspendLayout();
+            pnlVdRooms.SuspendLayout();
+            panel4.SuspendLayout();
+            panel5.SuspendLayout();
+            panel9.SuspendLayout();
             panel3.SuspendLayout();
             pnlTransfer.SuspendLayout();
             pnlTransferRoomList.SuspendLayout();
@@ -305,9 +335,16 @@
             // 
             // contextMenuStrip1
             // 
-            contextMenuStrip1.Items.AddRange(new ToolStripItem[] { processCheckToolStripMenuItem, cancelToolStripMenuItem, transferRoomToolStripMenuItem });
+            contextMenuStrip1.Items.AddRange(new ToolStripItem[] { viewDetailsToolStripMenuItem, processCheckToolStripMenuItem, transferRoomToolStripMenuItem, cancelToolStripMenuItem });
             contextMenuStrip1.Name = "contextMenuStrip1";
-            contextMenuStrip1.Size = new Size(166, 70);
+            contextMenuStrip1.Size = new Size(166, 92);
+            // 
+            // viewDetailsToolStripMenuItem
+            // 
+            viewDetailsToolStripMenuItem.Name = "viewDetailsToolStripMenuItem";
+            viewDetailsToolStripMenuItem.Size = new Size(165, 22);
+            viewDetailsToolStripMenuItem.Text = "View Details";
+            viewDetailsToolStripMenuItem.Click += viewDetailsToolStripMenuItem_Click;
             // 
             // processCheckToolStripMenuItem
             // 
@@ -316,19 +353,19 @@
             processCheckToolStripMenuItem.Text = "Process Check-In";
             processCheckToolStripMenuItem.Click += processCheckInToolStripMenuItem_Click;
             // 
-            // cancelToolStripMenuItem
-            // 
-            cancelToolStripMenuItem.Name = "cancelToolStripMenuItem";
-            cancelToolStripMenuItem.Size = new Size(165, 22);
-            cancelToolStripMenuItem.Text = "Cancel";
-            cancelToolStripMenuItem.Click += cancelToolStripMenuItem_Click;
-            // 
             // transferRoomToolStripMenuItem
             // 
             transferRoomToolStripMenuItem.Name = "transferRoomToolStripMenuItem";
             transferRoomToolStripMenuItem.Size = new Size(165, 22);
             transferRoomToolStripMenuItem.Text = "Transfer Room";
             transferRoomToolStripMenuItem.Click += transferRoomToolStripMenuItem_Click;
+            // 
+            // cancelToolStripMenuItem
+            // 
+            cancelToolStripMenuItem.Name = "cancelToolStripMenuItem";
+            cancelToolStripMenuItem.Size = new Size(165, 22);
+            cancelToolStripMenuItem.Text = "Cancel";
+            cancelToolStripMenuItem.Click += cancelToolStripMenuItem_Click;
             // 
             // btnRecords
             // 
@@ -374,9 +411,260 @@
             panel2.Size = new Size(1572, 108);
             panel2.TabIndex = 38;
             // 
+            // pnlViewDetails
+            // 
+            pnlViewDetails.BackColor = SystemColors.InactiveCaption;
+            pnlViewDetails.Controls.Add(panel16);
+            pnlViewDetails.Controls.Add(pnlVdRooms);
+            pnlViewDetails.Controls.Add(panel4);
+            pnlViewDetails.Controls.Add(panel5);
+            pnlViewDetails.Controls.Add(panel9);
+            pnlViewDetails.Controls.Add(button1);
+            pnlViewDetails.Location = new Point(544, 142);
+            pnlViewDetails.Name = "pnlViewDetails";
+            pnlViewDetails.Size = new Size(595, 527);
+            pnlViewDetails.TabIndex = 69;
+            // 
+            // panel16
+            // 
+            panel16.BackColor = Color.FromArgb(48, 91, 171);
+            panel16.Controls.Add(lblPriceHeader);
+            panel16.Controls.Add(label45);
+            panel16.Location = new Point(13, 324);
+            panel16.Name = "panel16";
+            panel16.Size = new Size(572, 50);
+            panel16.TabIndex = 83;
+            // 
+            // lblPriceHeader
+            // 
+            lblPriceHeader.AutoSize = true;
+            lblPriceHeader.Font = new Font("Calibri", 15.75F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblPriceHeader.ForeColor = SystemColors.ButtonFace;
+            lblPriceHeader.Location = new Point(406, 12);
+            lblPriceHeader.Name = "lblPriceHeader";
+            lblPriceHeader.Size = new Size(141, 26);
+            lblPriceHeader.TabIndex = 45;
+            lblPriceHeader.Text = "Price Per Night";
+            // 
+            // label45
+            // 
+            label45.AutoSize = true;
+            label45.Font = new Font("Calibri", 15.75F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label45.ForeColor = SystemColors.ButtonFace;
+            label45.Location = new Point(14, 12);
+            label45.Name = "label45";
+            label45.Size = new Size(166, 26);
+            label45.TabIndex = 44;
+            label45.Text = "Room Description";
+            // 
+            // pnlVdRooms
+            // 
+            pnlVdRooms.AutoScroll = true;
+            pnlVdRooms.BackColor = SystemColors.ControlLight;
+            pnlVdRooms.Controls.Add(lblDescription);
+            pnlVdRooms.Location = new Point(13, 365);
+            pnlVdRooms.Name = "pnlVdRooms";
+            pnlVdRooms.Size = new Size(572, 91);
+            pnlVdRooms.TabIndex = 84;
+            // 
+            // lblDescription
+            // 
+            lblDescription.AutoSize = true;
+            lblDescription.Font = new Font("Calibri", 14.25F, FontStyle.Bold);
+            lblDescription.Location = new Point(17, 28);
+            lblDescription.Name = "lblDescription";
+            lblDescription.Size = new Size(16, 23);
+            lblDescription.TabIndex = 54;
+            lblDescription.Text = "-";
+            // 
+            // panel4
+            // 
+            panel4.BackColor = Color.FromArgb(48, 91, 171);
+            panel4.Controls.Add(label7);
+            panel4.Location = new Point(13, 83);
+            panel4.Name = "panel4";
+            panel4.Size = new Size(572, 45);
+            panel4.TabIndex = 82;
+            // 
+            // label7
+            // 
+            label7.AutoSize = true;
+            label7.Font = new Font("Calibri", 14.25F, FontStyle.Bold);
+            label7.ForeColor = SystemColors.ButtonFace;
+            label7.Location = new Point(14, 11);
+            label7.Name = "label7";
+            label7.Size = new Size(117, 23);
+            label7.TabIndex = 44;
+            label7.Text = "Guest Details";
+            // 
+            // panel5
+            // 
+            panel5.BackColor = SystemColors.ControlLight;
+            panel5.Controls.Add(lblVdIdStatus);
+            panel5.Controls.Add(label12);
+            panel5.Controls.Add(txtVdReferenceNo);
+            panel5.Controls.Add(label11);
+            panel5.Controls.Add(txtVdValidID);
+            panel5.Controls.Add(txtVdNumberOfGuest);
+            panel5.Controls.Add(label8);
+            panel5.Controls.Add(label9);
+            panel5.Controls.Add(label10);
+            panel5.Controls.Add(txtVdReservationID);
+            panel5.Controls.Add(txtVdFullName);
+            panel5.Location = new Point(13, 117);
+            panel5.Name = "panel5";
+            panel5.Size = new Size(572, 201);
+            panel5.TabIndex = 81;
+            // 
+            // lblVdIdStatus
+            // 
+            lblVdIdStatus.AutoSize = true;
+            lblVdIdStatus.BackColor = SystemColors.ControlLight;
+            lblVdIdStatus.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            lblVdIdStatus.Location = new Point(336, 169);
+            lblVdIdStatus.Name = "lblVdIdStatus";
+            lblVdIdStatus.Size = new Size(14, 19);
+            lblVdIdStatus.TabIndex = 47;
+            lblVdIdStatus.Text = "-";
+            // 
+            // label12
+            // 
+            label12.AutoSize = true;
+            label12.BackColor = SystemColors.ControlLight;
+            label12.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            label12.Location = new Point(23, 168);
+            label12.Name = "label12";
+            label12.Size = new Size(109, 19);
+            label12.TabIndex = 46;
+            label12.Text = "Reference No.:";
+            // 
+            // txtVdReferenceNo
+            // 
+            txtVdReferenceNo.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            txtVdReferenceNo.Location = new Point(144, 165);
+            txtVdReferenceNo.Name = "txtVdReferenceNo";
+            txtVdReferenceNo.ReadOnly = true;
+            txtVdReferenceNo.Size = new Size(186, 27);
+            txtVdReferenceNo.TabIndex = 45;
+            // 
+            // label11
+            // 
+            label11.AutoSize = true;
+            label11.BackColor = SystemColors.ControlLight;
+            label11.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            label11.Location = new Point(23, 135);
+            label11.Name = "label11";
+            label11.Size = new Size(64, 19);
+            label11.TabIndex = 44;
+            label11.Text = "Valid ID:";
+            // 
+            // txtVdValidID
+            // 
+            txtVdValidID.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            txtVdValidID.Location = new Point(144, 132);
+            txtVdValidID.Name = "txtVdValidID";
+            txtVdValidID.ReadOnly = true;
+            txtVdValidID.Size = new Size(186, 27);
+            txtVdValidID.TabIndex = 43;
+            // 
+            // txtVdNumberOfGuest
+            // 
+            txtVdNumberOfGuest.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            txtVdNumberOfGuest.Location = new Point(144, 98);
+            txtVdNumberOfGuest.Name = "txtVdNumberOfGuest";
+            txtVdNumberOfGuest.ReadOnly = true;
+            txtVdNumberOfGuest.Size = new Size(186, 27);
+            txtVdNumberOfGuest.TabIndex = 42;
+            // 
+            // label8
+            // 
+            label8.AutoSize = true;
+            label8.BackColor = SystemColors.ControlLight;
+            label8.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            label8.Location = new Point(21, 101);
+            label8.Name = "label8";
+            label8.Size = new Size(94, 19);
+            label8.TabIndex = 41;
+            label8.Text = "No of Guest:";
+            // 
+            // label9
+            // 
+            label9.AutoSize = true;
+            label9.BackColor = SystemColors.ControlLight;
+            label9.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            label9.Location = new Point(23, 33);
+            label9.Name = "label9";
+            label9.Size = new Size(111, 19);
+            label9.TabIndex = 40;
+            label9.Text = "Reservation ID:";
+            // 
+            // label10
+            // 
+            label10.AutoSize = true;
+            label10.BackColor = SystemColors.ControlLight;
+            label10.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            label10.Location = new Point(23, 66);
+            label10.Name = "label10";
+            label10.Size = new Size(81, 19);
+            label10.TabIndex = 39;
+            label10.Text = "Full Name:";
+            // 
+            // txtVdReservationID
+            // 
+            txtVdReservationID.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            txtVdReservationID.Location = new Point(144, 21);
+            txtVdReservationID.Name = "txtVdReservationID";
+            txtVdReservationID.ReadOnly = true;
+            txtVdReservationID.Size = new Size(186, 27);
+            txtVdReservationID.TabIndex = 5;
+            // 
+            // txtVdFullName
+            // 
+            txtVdFullName.Font = new Font("Calibri", 12F, FontStyle.Bold);
+            txtVdFullName.Location = new Point(144, 58);
+            txtVdFullName.Name = "txtVdFullName";
+            txtVdFullName.ReadOnly = true;
+            txtVdFullName.Size = new Size(186, 27);
+            txtVdFullName.TabIndex = 7;
+            // 
+            // panel9
+            // 
+            panel9.BackColor = Color.FromArgb(19, 52, 113);
+            panel9.Controls.Add(label13);
+            panel9.Location = new Point(0, -1);
+            panel9.Name = "panel9";
+            panel9.Size = new Size(595, 71);
+            panel9.TabIndex = 18;
+            // 
+            // label13
+            // 
+            label13.AutoSize = true;
+            label13.BackColor = Color.FromArgb(19, 52, 113);
+            label13.Font = new Font("Times New Roman", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label13.ForeColor = Color.Transparent;
+            label13.Location = new Point(14, 24);
+            label13.Name = "label13";
+            label13.Size = new Size(202, 26);
+            label13.TabIndex = 15;
+            label13.Text = "Reservation Detail";
+            // 
+            // button1
+            // 
+            button1.BackColor = Color.Firebrick;
+            button1.Font = new Font("Cambria", 12F, FontStyle.Bold);
+            button1.ForeColor = Color.White;
+            button1.Location = new Point(466, 465);
+            button1.Name = "button1";
+            button1.Size = new Size(112, 36);
+            button1.TabIndex = 14;
+            button1.Text = "Cancel";
+            button1.UseVisualStyleBackColor = false;
+            button1.Click += btnViewCancel_Click;
+            // 
             // panel3
             // 
             panel3.BackColor = Color.FromArgb(48, 91, 171);
+            panel3.Controls.Add(pnlViewDetails);
             panel3.Controls.Add(pnlTransfer);
             panel3.Controls.Add(label3);
             panel3.Controls.Add(lblAwaitingCount);
@@ -753,6 +1041,17 @@
             panel1.PerformLayout();
             panel2.ResumeLayout(false);
             panel2.PerformLayout();
+            pnlViewDetails.ResumeLayout(false);
+            panel16.ResumeLayout(false);
+            panel16.PerformLayout();
+            pnlVdRooms.ResumeLayout(false);
+            pnlVdRooms.PerformLayout();
+            panel4.ResumeLayout(false);
+            panel4.PerformLayout();
+            panel5.ResumeLayout(false);
+            panel5.PerformLayout();
+            panel9.ResumeLayout(false);
+            panel9.PerformLayout();
             panel3.ResumeLayout(false);
             panel3.PerformLayout();
             pnlTransfer.ResumeLayout(false);
@@ -791,8 +1090,8 @@
         private DataGridView dgvCheckIn;
         private Label label2;
         private ContextMenuStrip contextMenuStrip1;
+        private ToolStripMenuItem viewDetailsToolStripMenuItem;
         private ToolStripMenuItem processCheckToolStripMenuItem;
-        private ToolStripMenuItem cancelToolStripMenuItem;
         private Button btnRecords;
         private Panel panel1;
         private Panel panel2;
@@ -829,5 +1128,29 @@
         private TextBox txtRoom;
         private ToolStripMenuItem transferRoomToolStripMenuItem;
         private TextBox txtOther;
+        private Panel pnlViewDetails;
+        private Panel panel4;
+        private Label label7;
+        private Panel panel5;
+        private TextBox txtVdNumberOfGuest;
+        private Label label8;
+        private Label label9;
+        private Label label10;
+        private TextBox txtVdReservationID;
+        private TextBox txtVdFullName;
+        private Panel panel9;
+        private Label label13;
+        private Button button1;
+        private Panel panel16;
+        private Label lblPriceHeader;
+        private Label label45;
+        private Panel pnlVdRooms;
+        private Label lblDescription;
+        private Label label12;
+        private TextBox txtVdReferenceNo;
+        private Label label11;
+        private TextBox txtVdValidID;
+        private ToolStripMenuItem cancelToolStripMenuItem;
+        private Label lblVdIdStatus;
     }
 }

@@ -1,7 +1,9 @@
 ﻿using HotelReservation.Businesslogic.Controller;
 using HotelReservation.Model;
 using System.Data;
+using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace HotelReservation.UI.FrontDesk
 {
@@ -14,6 +16,26 @@ namespace HotelReservation.UI.FrontDesk
         private const string PesoFormat = "₱#,##0.00";
         private const decimal DownpaymentRate = 0.50m;   // downpayment = 50% of the total
         private int? editingReservationId; // ===== Edit mode =====
+
+        // ===== Valid ID rules =====
+        // Pattern = clean format (no dashes), Groups = where the dashes go,
+        // Example = placeholder and hint, DigitsOnly = letters are blocked
+        private static readonly Dictionary<string, (string Pattern, int[] Groups, string Example, bool DigitsOnly)> IdRules =
+            new Dictionary<string, (string, int[], string, bool)>
+            {
+                ["PhilSys (National ID)"] = (@"^\d{16}$", new[] { 4, 4, 4, 4 }, "1234-5678-9012-3456", true),
+                ["Driver's License"] = (@"^[A-Z]\d{2}\d{2}\d{6}$", new[] { 3, 2, 6 }, "N01-23-456789", false),
+                ["Passport"] = (@"^[A-Z]\d{7}[A-Z]$", new[] { 9 }, "P1234567A", false),
+                ["UMID"] = (@"^\d{12}$", new[] { 4, 7, 1 }, "1234-5678901-2", true),
+                ["SSS ID"] = (@"^\d{10}$", new[] { 2, 7, 1 }, "12-3456789-0", true),
+            };
+
+        private bool formattingId;   // stops TextChanged from running itself
+
+        // Placeholder (cue banner) for a TextBox
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
+        private const int EM_SETCUEBANNER = 0x1501;
 
         // ===== Selected values =====
         private int? selectedGuestId;
@@ -66,6 +88,163 @@ namespace HotelReservation.UI.FrontDesk
             BuildRoomDescriptionRows();
 
             SetupDownpaymentControls();
+            SetupValidId();
+        }
+
+        // =====================================================
+        //  VALID ID (confirms that the guest is the one reserving)
+        //  cmbValidID = ID type, lblReference + txtReferenceNo = ID number
+        // =====================================================
+        private void SetupValidId()
+        {
+            cmbValidID.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbValidID.Items.Clear();
+            cmbValidID.Items.AddRange(IdRules.Keys.Cast<object>().ToArray());
+            cmbValidID.SelectedIndex = -1;
+
+            txtReferenceNo.MaxLength = 20;   // the longest formatted ID is 19 characters
+
+            // Hooked here, so nothing needs to be hooked in the designer
+            cmbValidID.SelectedIndexChanged -= cmbValidID_SelectedIndexChanged;
+            cmbValidID.SelectedIndexChanged += cmbValidID_SelectedIndexChanged;
+
+            txtReferenceNo.KeyPress -= txtReferenceNo_KeyPress;
+            txtReferenceNo.KeyPress += txtReferenceNo_KeyPress;
+
+            txtReferenceNo.TextChanged -= txtReferenceNo_TextChanged;
+            txtReferenceNo.TextChanged += txtReferenceNo_TextChanged;
+
+            UpdateReferenceVisibility();
+        }
+
+        // The reference number appears only after an ID type is chosen
+        private void cmbValidID_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            txtReferenceNo.Clear();
+            UpdateReferenceVisibility();
+
+            if (cmbValidID.SelectedIndex >= 0)
+            {
+                SetReferencePlaceholder(IdRules[cmbValidID.Text].Example);
+                txtReferenceNo.Focus();
+            }
+            else
+            {
+                SetReferencePlaceholder("");
+            }
+        }
+
+        private void SetReferencePlaceholder(string example)
+        {
+            if (!txtReferenceNo.IsHandleCreated)
+                txtReferenceNo.CreateControl();
+
+            SendMessage(txtReferenceNo.Handle, EM_SETCUEBANNER, IntPtr.Zero,
+                string.IsNullOrEmpty(example) ? "" : "e.g. " + example);
+        }
+
+        private void UpdateReferenceVisibility()
+        {
+            bool chosen = cmbValidID.SelectedIndex >= 0;
+            lblReference.Visible = chosen;
+            txtReferenceNo.Visible = chosen;
+        }
+
+        // Blocks characters that the chosen ID can never have
+        private void txtReferenceNo_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar) || cmbValidID.SelectedIndex < 0)
+                return;
+
+            bool digitsOnly = IdRules[cmbValidID.Text].DigitsOnly;
+
+            bool allowed = char.IsDigit(e.KeyChar)
+                           || e.KeyChar == '-'
+                           || (!digitsOnly && char.IsLetter(e.KeyChar) && e.KeyChar < 128);
+
+            if (!allowed)
+                e.Handled = true;
+        }
+
+        // Uppercases and puts the dashes in the right places
+        private void txtReferenceNo_TextChanged(object sender, EventArgs e)
+        {
+            if (formattingId || cmbValidID.SelectedIndex < 0)
+                return;
+
+            var rule = IdRules[cmbValidID.Text];
+            string raw = CleanIdNumber(txtReferenceNo.Text);
+
+            // Cut what is more than the ID can hold
+            int max = rule.Groups.Sum();
+            if (raw.Length > max)
+                raw = raw.Substring(0, max);
+
+            StringBuilder sb = new StringBuilder();
+            int index = 0;
+
+            foreach (int size in rule.Groups)
+            {
+                if (index >= raw.Length)
+                    break;
+
+                int take = Math.Min(size, raw.Length - index);
+
+                if (sb.Length > 0)
+                    sb.Append('-');
+
+                sb.Append(raw, index, take);
+                index += take;
+            }
+
+            string formatted = sb.ToString();
+
+            if (formatted == txtReferenceNo.Text)
+                return;
+
+            formattingId = true;
+            try
+            {
+                txtReferenceNo.Text = formatted;
+                txtReferenceNo.SelectionStart = formatted.Length;   // cursor stays at the end
+            }
+            finally
+            {
+                formattingId = false;
+            }
+        }
+
+        // Returns null when valid, otherwise the error message
+        private string ValidateValidId()
+        {
+            if (cmbValidID.SelectedIndex < 0)
+                return "Please select the valid ID presented by the guest.";
+
+            string type = cmbValidID.Text;
+            string number = txtReferenceNo.Text.Trim();
+
+            if (number.Length == 0)
+                return "Please enter the ID reference number.";
+
+            string cleaned = CleanIdNumber(number);
+
+            if (!Regex.IsMatch(cleaned, IdRules[type].Pattern))
+                return $"The {type} number is not valid.\nFormat: {IdRules[type].Example}";
+
+            return null;
+        }
+
+        // Dashes and spaces are allowed when typing, but they are not saved
+        private static string CleanIdNumber(string text)
+        {
+            return text.Replace("-", "").Replace(" ", "").ToUpperInvariant();
+        }
+
+        private void ClearValidId()
+        {
+            cmbValidID.SelectedIndex = -1;   // also hides the reference number
+            txtReferenceNo.Clear();
+            UpdateReferenceVisibility();
         }
 
         // =====================================================
@@ -217,9 +396,9 @@ namespace HotelReservation.UI.FrontDesk
             int nights = Convert.ToInt32(row.Cells["TotalNights"].Value);
             decimal totalPrice = Convert.ToDecimal(row.Cells["TotalPrice"].Value);
 
-            DateTime checkIn = Convert.ToDateTime(row.Cells["CheckInDate"].Value);     // <-- dito
-            DateTime checkOut = Convert.ToDateTime(row.Cells["CheckOutDate"].Value);   // <-- dito
-            string phone = row.Cells["PhoneNumber"].Value?.ToString() ?? "";           // <-- dito
+            DateTime checkIn = Convert.ToDateTime(row.Cells["CheckInDate"].Value);
+            DateTime checkOut = Convert.ToDateTime(row.Cells["CheckOutDate"].Value);
+            string phone = row.Cells["PhoneNumber"].Value?.ToString() ?? "";
 
             try
             {
@@ -408,6 +587,13 @@ namespace HotelReservation.UI.FrontDesk
             dgvReservationList.Columns["RoomID"].Visible = false;
             dgvReservationList.Columns["RatePerNight"].Visible = false;
             dgvReservationList.Columns["PhoneNumber"].Visible = false;
+
+            // The ID details are never shown in the list (sensitive)
+            foreach (string column in new[] { "ValidIDType", "ValidIDNumber" })
+            {
+                if (dgvReservationList.Columns.Contains(column))
+                    dgvReservationList.Columns[column].Visible = false;
+            }
 
             dgvReservationList.Columns["ReservationNumber"].HeaderText = "Reservation Number";
             dgvReservationList.Columns["GuestName"].HeaderText = "Guest Name";
@@ -826,6 +1012,9 @@ namespace HotelReservation.UI.FrontDesk
 
         private void ResetReservationDetails()
         {
+            // Valid ID
+            ClearValidId();
+
             // Dates
             checkInDate = null;
             checkOutDate = null;
@@ -854,6 +1043,21 @@ namespace HotelReservation.UI.FrontDesk
             if (selectedGuestId == null || string.IsNullOrWhiteSpace(txtGuestName.Text))
             {
                 ShowWarning("Please select a guest.", "Guest Required");
+                return;
+            }
+
+            // The guest must show a valid ID (confirms that he/she is the one reserving)
+            string idError = ValidateValidId();
+
+            if (idError != null)
+            {
+                ShowWarning(idError, "Valid ID Required");
+
+                if (cmbValidID.SelectedIndex < 0)
+                    cmbValidID.Focus();
+                else
+                    txtReferenceNo.Focus();
+
                 return;
             }
 
@@ -889,6 +1093,8 @@ namespace HotelReservation.UI.FrontDesk
             {
                 GuestID = selectedGuestId.Value,
                 RoomID = selectedRooms[0].RoomID,          // primary room
+                ValidIDType = cmbValidID.Text,
+                ValidIDNumber = CleanIdNumber(txtReferenceNo.Text),
                 CheckInDate = checkInDate.Value,
                 CheckOutDate = checkOutDate.Value,
                 NumberOfGuests = guests,
@@ -996,6 +1202,21 @@ namespace HotelReservation.UI.FrontDesk
             // Guest (cannot be changed)
             selectedGuestId = Convert.ToInt32(row.Cells["GuestID"].Value);
             txtGuestName.Text = row.Cells["GuestName"].Value.ToString();
+
+            // Valid ID: choose the type first (it clears the number), then the number
+            ClearValidId();
+
+            if (dgvReservationList.Columns.Contains("ValidIDType"))
+            {
+                string idType = row.Cells["ValidIDType"].Value?.ToString();
+
+                // Only the 5 accepted IDs can be restored. An older ID type must be chosen again.
+                if (!string.IsNullOrEmpty(idType) && cmbValidID.Items.Contains(idType))
+                {
+                    cmbValidID.SelectedItem = idType;
+                    txtReferenceNo.Text = row.Cells["ValidIDNumber"].Value?.ToString() ?? "";   // dashes are added automatically
+                }
+            }
 
             selectedRooms.Clear();
             numberOfGuest.Value = Convert.ToInt32(row.Cells["NumberOfGuests"].Value);
@@ -1169,6 +1390,7 @@ namespace HotelReservation.UI.FrontDesk
             rooms = new ReservationController().GetReservationRooms(reservationId);
             return true;
         }
+
         private void printFormToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (!TryGetReceiptData(out DataGridViewRow row, out List<ReservationRoomModel> rooms))

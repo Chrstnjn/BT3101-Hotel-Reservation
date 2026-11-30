@@ -87,5 +87,7 @@ namespace HotelReservation.Businesslogic.Controller
         public void AddAdditionalFee(int reservationId, string description, decimal amount) => repo.AddAdditionalFee(reservationId, description, amount);
 
         public DataTable GetPayments(int reservationId) => repo.GetPayments(reservationId);
+
+
     }
 }

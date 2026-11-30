@@ -4,6 +4,8 @@
     {
         public int GuestID { get; set; }
         public int RoomID { get; set; }          // primary (first) room
+        public string ValidIDType { get; set; }
+        public string ValidIDNumber { get; set; }
         public DateTime CheckInDate { get; set; }
         public DateTime CheckOutDate { get; set; }
         public int NumberOfGuests { get; set; }
