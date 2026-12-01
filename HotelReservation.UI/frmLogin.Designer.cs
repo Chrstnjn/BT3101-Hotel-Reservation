@@ -156,7 +156,7 @@
             Name = "frmLogin";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Form1";
-            WindowState = FormWindowState.Maximized;
+            WindowState = FormWindowState.Minimized;
             Load += frmLogin_Load;
             panel1.ResumeLayout(false);
             panel1.PerformLayout();

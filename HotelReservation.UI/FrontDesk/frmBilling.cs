@@ -28,7 +28,6 @@ namespace HotelReservation.UI.FrontDesk
             SetupPaymentControls();
             SetupFeeControls();
             LoadBillings();
-            DueWarning.Show(this, billings);
         }
 
         private void SetupPaymentControls()
@@ -487,6 +486,34 @@ namespace HotelReservation.UI.FrontDesk
                 GoToCheckOut();
                 return;
             }
+
+            // ===== NEW: the overdue charge grows every hour, so get the latest balance first =====
+            DataRow[] latest = new ReservationController().GetCheckOuts()
+                .Select($"ReservationID = {reservationId}");
+
+            if (latest.Length == 0)
+            {
+                MessageBox.Show("This reservation is no longer in the list.", "Not Found",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                LoadBillings();
+                return;
+            }
+
+            decimal latestBalance = Convert.ToDecimal(latest[0]["Balance"]);
+
+            if (latestBalance != currentBalance)
+            {
+                MessageBox.Show(
+                    $"The balance changed (the overdue charge keeps growing).\n\n" +
+                    $"Old balance: {currentBalance.ToString(PesoFormat)}\n" +
+                    $"New balance: {latestBalance.ToString(PesoFormat)}\n\n" +
+                    "Please check the new amount, then process the payment again.",
+                    "Balance Updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                LoadBillings(reservationId);   // shows the new numbers
+                return;
+            }
+            // ===== end of new code =====
 
             decimal received = GetPaymentReceived();
 

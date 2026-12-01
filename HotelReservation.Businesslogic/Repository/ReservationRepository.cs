@@ -10,6 +10,10 @@ namespace HotelReservation.Businesslogic.Repository
         private readonly string connectionString =
            ConfigurationManager.ConnectionStrings["HighlandsDB"].ConnectionString;
 
+        // Hotel times
+        private static readonly TimeSpan CheckInTime = TimeSpan.FromHours(13);   // 1:00 PM
+        private static readonly TimeSpan CheckOutTime = TimeSpan.FromHours(12);  // 12:00 PM
+
         public void AddReservation(ReservationModel reservation)
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -177,6 +181,7 @@ namespace HotelReservation.Businesslogic.Repository
             return dt;
         }
 
+        // One night starting on the chosen date (1:00 PM -> 12:00 PM next day)
         public DataTable GetAvailableRooms(DateTime date)
         {
             DataTable dt = new DataTable();
@@ -208,6 +213,7 @@ namespace HotelReservation.Businesslogic.Repository
             return dt;
         }
 
+        // Reservation form: exact check-in / check-out date and time
         public DataTable GetAvailableRoomsForStay(DateTime checkIn, DateTime checkOut)
         {
             DataTable dt = new DataTable();
@@ -225,37 +231,26 @@ namespace HotelReservation.Businesslogic.Repository
             return dt;
         }
 
+        // Dashboard From / To (dates only).
+        // From = 1:00 PM (check-in time), To = 12:00 PM (check-out time), so a room that
+        // is checked out at 12:00 PM on the From date is available from 1:00 PM.
         public DataTable GetAvailableRooms(DateTime from, DateTime to)
         {
             DataTable dt = new DataTable();
 
             using (SqlConnection con = new SqlConnection(connectionString))
             {
-                string query = @"
-                SELECT r.RoomID, r.RoomNumber, rt.RoomTypeName, rt.NumberOfBeds, rt.NumberOfPersons, rt.PricePerNight
-                FROM Rooms r
-                INNER JOIN RoomTypes rt ON r.RoomTypeID = rt.RoomTypeID
-                WHERE r.IsActive = 1
-                  AND rt.IsActive = 1
-                  AND r.Status <> 'Under Maintenance'
-                  AND NOT EXISTS
-                  (
-                      SELECT 1
-                      FROM ReservationRooms rr
-                      INNER JOIN Reservations res ON res.ReservationID = rr.ReservationID
-                      WHERE rr.RoomID = r.RoomID
-                        AND res.Status IN ('Reserved', 'Checked-In')
-                        AND res.CheckInDate < @To
-                        AND res.CheckOutDate > @From
-                  )
-                ORDER BY CAST(r.RoomNumber AS INT)";
-
-                SqlDataAdapter da = new SqlDataAdapter(query, con);
-                da.SelectCommand.Parameters.AddWithValue("@From", from.Date);
-                da.SelectCommand.Parameters.AddWithValue("@To", to.Date);
+                SqlDataAdapter da = new SqlDataAdapter("usp_GetAvailableRoomsForStay", con);
+                da.SelectCommand.CommandType = CommandType.StoredProcedure;
+                da.SelectCommand.Parameters.AddWithValue("@CheckIn", from.Date + CheckInTime);
+                da.SelectCommand.Parameters.AddWithValue("@CheckOut", to.Date + CheckOutTime);
 
                 da.Fill(dt);
             }
+
+            // The dashboard grid doesn't need these extra columns
+            if (dt.Columns.Contains("Status")) dt.Columns.Remove("Status");
+            if (dt.Columns.Contains("Description")) dt.Columns.Remove("Description");
 
             return dt;
         }

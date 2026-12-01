@@ -1,10 +1,9 @@
-﻿GO
-CREATE PROCEDURE usp_ApplyLateCharges
+﻿CREATE PROCEDURE usp_ApplyLateCharges
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @FeePerHour DECIMAL(18,2) = 500;   -- fee per hour
+    DECLARE @FeePerHour DECIMAL(18,2) = 500;   -- fee per hour late
     DECLARE @CheckOutHour INT = 12;            -- check-out time (12 = 12:00 PM)
     DECLARE @GraceMinutes INT = 0;             -- free minutes
     DECLARE @Now DATETIME = GETDATE();
@@ -14,42 +13,41 @@ BEGIN
         ReservationID INT PRIMARY KEY,
         DueTime DATETIME,
         HoursLate INT,
-        Amount DECIMAL(18,2),
-        TotalPrice DECIMAL(18,2),
-        Paid DECIMAL(18,2)
+        Amount DECIMAL(18,2)
     );
 
-    INSERT INTO @Overdue
+    INSERT INTO @Overdue (ReservationID, DueTime, HoursLate, Amount)
     SELECT y.ReservationID, y.DueTime, y.HoursLate,
-           -- full days cost the room rate. The last part of a day is hourly, but never more than the rate.
+           -- every full 24 hours = the rate of ALL the rooms,
+           -- the rest is hourly but never more than that rate
            (y.HoursLate / 24) * y.RatePerNight
              + CASE WHEN (y.HoursLate % 24) * @FeePerHour > y.RatePerNight
                     THEN y.RatePerNight
-                    ELSE (y.HoursLate % 24) * @FeePerHour END,
-           y.TotalPrice, y.Paid
+                    ELSE (y.HoursLate % 24) * @FeePerHour END
     FROM
     (
-        SELECT x.ReservationID, x.DueTime, x.RatePerNight, x.TotalPrice, x.Paid,
+        SELECT x.ReservationID, x.DueTime, x.RatePerNight,
                CAST(CEILING((DATEDIFF(MINUTE, x.DueTime, @Now) - @GraceMinutes) / 60.0) AS INT) AS HoursLate
         FROM
         (
-            SELECT r.ReservationID, r.RatePerNight, r.TotalPrice,
-                   DATEADD(HOUR, @CheckOutHour, CAST(CAST(r.CheckOutDate AS DATE) AS DATETIME)) AS DueTime,
-                   ISNULL((SELECT SUM(Amount) FROM DPayments
-                           WHERE ReservationID = r.ReservationID), 0) AS Paid
+            SELECT r.ReservationID,
+                   -- total rate per night of every room of the reservation
+                   ISNULL((SELECT SUM(rr.RatePerNight)
+                           FROM ReservationRooms rr
+                           WHERE rr.ReservationID = r.ReservationID),
+                          r.RatePerNight) AS RatePerNight,
+                   DATEADD(HOUR, @CheckOutHour, CAST(CAST(r.CheckOutDate AS DATE) AS DATETIME)) AS DueTime
             FROM Reservations r
             WHERE r.Status = 'Checked-In'
-              -- no next booking for this room
-              AND NOT EXISTS (SELECT 1 FROM Reservations n
-                              WHERE n.RoomID = r.RoomID
-                                AND n.ReservationID <> r.ReservationID
-                                AND n.Status = 'Reserved'
-                                AND CAST(n.CheckInDate AS DATE) >= CAST(r.CheckOutDate AS DATE))
+              -- already paid at billing = the charge is frozen
+              AND NOT EXISTS (SELECT 1 FROM DPayments p
+                              WHERE p.ReservationID = r.ReservationID
+                                AND p.PaymentType = 'Full Payment')
         ) x
         WHERE DATEDIFF(MINUTE, x.DueTime, @Now) > @GraceMinutes
     ) y;
 
-    -- Update the charge that already exists (it grows with the hours)
+    -- The charge already exists: it grows with the hours
     UPDATE c
     SET c.Amount = o.Amount,
         c.Description = 'Overdue ' + CAST(o.HoursLate AS VARCHAR(10)) + ' hour(s) since '
@@ -58,18 +56,17 @@ BEGIN
     FROM Charge c
     INNER JOIN @Overdue o ON o.ReservationID = c.ReservationID
     WHERE c.ChargeType = 'Overdue'
-      AND o.Paid < o.TotalPrice + c.Amount;
+      AND o.Amount > 0;                       -- Charge.Amount must be greater than 0
 
-    -- Add the first charge
+    -- First charge
     INSERT INTO Charge (ReservationID, ChargeType, Description, Amount)
     SELECT o.ReservationID, 'Overdue',
            'Overdue ' + CAST(o.HoursLate AS VARCHAR(10)) + ' hour(s) since '
                + FORMAT(o.DueTime, 'MMM dd, yyyy hh:mm tt'),
            o.Amount
     FROM @Overdue o
-    WHERE o.Paid < o.TotalPrice
+    WHERE o.Amount > 0
       AND NOT EXISTS (SELECT 1 FROM Charge c
                       WHERE c.ReservationID = o.ReservationID
                         AND c.ChargeType = 'Overdue');
 END
-GO

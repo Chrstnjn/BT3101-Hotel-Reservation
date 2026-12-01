@@ -48,7 +48,7 @@ namespace HotelReservation.UI.Admin
         }
 
         // =====================================================
-        //  AVAILABLE (rooms that are free today)
+        //  AVAILABLE (rooms that are free today, from 1:00 PM)
         // =====================================================
         private void LoadAvailableRooms()
         {
@@ -82,25 +82,39 @@ namespace HotelReservation.UI.Admin
 
         // =====================================================
         //  RECENTLY BOOKED (Reserved, Checked-In, Checked-Out)
+        //  Shows ALL the rooms of the reservation (same as Check In / Check Out)
         // =====================================================
         private void LoadRecentBooked()
         {
             ReservationController controller = new ReservationController();
             DataTable dt = controller.GetRecentActivity();
 
-            // Show only Reserved, Checked-In, Checked-Out
-            DataView view = dt.DefaultView;
-            view.RowFilter = "Status IN ('Reserved', 'Checked-In', 'Checked-Out')";
+            string[] allowed = { "Reserved", "Checked-In", "Checked-Out" };
 
-            // Get only latest 10 records
-            DataTable recent10 = view.ToTable();
+            // Latest 10 only (always sorted, even when there are 10 or fewer rows)
+            var latest = dt.AsEnumerable()
+                           .Where(r => allowed.Contains(r.Field<string>("Status")))
+                           .OrderByDescending(r => r.Field<DateTime>("ActivityDate"))
+                           .Take(10)
+                           .ToList();
 
-            if (recent10.Rows.Count > 10)
+            DataTable recent10 = dt.Clone();
+            foreach (DataRow r in latest)
+                recent10.ImportRow(r);
+
+            // All rooms + room types of each reservation
+            foreach (DataRow row in recent10.Rows)
             {
-                recent10 = recent10.AsEnumerable()
-                                   .OrderByDescending(r => r.Field<DateTime>("ActivityDate"))
-                                   .Take(10)
-                                   .CopyToDataTable();
+                int reservationId = Convert.ToInt32(row["ReservationID"]);
+                var rooms = controller.GetReservationRooms(reservationId);
+
+                if (rooms.Count > 0)
+                {
+                    row["RoomNumber"] = string.Join(", ", rooms.Select(x => x.RoomNumber));
+                    row["RoomTypeName"] = string.Join(", ",
+                        rooms.GroupBy(x => x.RoomTypeName)
+                             .Select(g => $"({g.Count()}x) {g.Key}"));
+                }
             }
 
             dgvRecentBooked.DataSource = recent10;
@@ -121,6 +135,13 @@ namespace HotelReservation.UI.Admin
             dgvRecentBooked.Columns["Status"].HeaderText = "Status";
             dgvRecentBooked.Columns["ActivityDate"].HeaderText = "Date & Time";
 
+            // Column widths so the longer texts are not cut off
+            dgvRecentBooked.Columns["GuestName"].FillWeight = 100;
+            dgvRecentBooked.Columns["RoomNumber"].FillWeight = 110;
+            dgvRecentBooked.Columns["RoomTypeName"].FillWeight = 160;
+            dgvRecentBooked.Columns["Status"].FillWeight = 90;
+            dgvRecentBooked.Columns["ActivityDate"].FillWeight = 130;
+
             dgvRecentBooked.Columns["ActivityDate"].DefaultCellStyle.Format = DateTimeFormat;
 
             foreach (DataGridViewRow row in dgvRecentBooked.Rows)
@@ -134,6 +155,10 @@ namespace HotelReservation.UI.Admin
                     "Checked-Out" => Color.SteelBlue,
                     _ => Color.Black
                 };
+
+                // Hover to see the full room list
+                row.Cells["RoomNumber"].ToolTipText = row.Cells["RoomNumber"].Value?.ToString();
+                row.Cells["RoomTypeName"].ToolTipText = row.Cells["RoomTypeName"].Value?.ToString();
             }
 
             dgvRecentBooked.ClearSelection();
