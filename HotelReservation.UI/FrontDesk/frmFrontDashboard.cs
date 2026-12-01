@@ -67,19 +67,32 @@ namespace HotelReservation.UI.FrontDesk
             ReservationController controller = new ReservationController();
             DataTable dt = controller.GetRecentActivity();
 
-            // Show only Reserved, Checked-In, Checked-Out
-            DataView view = dt.DefaultView;
-            view.RowFilter = "Status IN ('Reserved', 'Checked-In', 'Checked-Out')";
+            string[] allowed = { "Reserved", "Checked-In", "Checked-Out" };
 
-            // Get only latest 10 records
-            DataTable recent10 = view.ToTable();
+            // latest 10 lang (always sorted, kahit 10 pababa ang rows)
+            var latest = dt.AsEnumerable()
+                           .Where(r => allowed.Contains(r.Field<string>("Status")))
+                           .OrderByDescending(r => r.Field<DateTime>("ActivityDate"))
+                           .Take(10)
+                           .ToList();
 
-            if (recent10.Rows.Count > 10)
+            DataTable recent10 = dt.Clone();
+            foreach (DataRow r in latest)
+                recent10.ImportRow(r);
+
+            // Ilagay ang LAHAT ng rooms ng reservation (kapareho ng Check In / Check Out)
+            foreach (DataRow row in recent10.Rows)
             {
-                recent10 = recent10.AsEnumerable()
-                                   .OrderByDescending(r => r.Field<DateTime>("ActivityDate"))
-                                   .Take(10)
-                                   .CopyToDataTable();
+                int reservationId = Convert.ToInt32(row["ReservationID"]);
+                var rooms = controller.GetReservationRooms(reservationId);
+
+                if (rooms.Count > 0)
+                {
+                    row["RoomNumber"] = string.Join(", ", rooms.Select(x => x.RoomNumber));
+                    row["RoomTypeName"] = string.Join(", ",
+                        rooms.GroupBy(x => x.RoomTypeName)
+                             .Select(g => $"({g.Count()}x) {g.Key}"));
+                }
             }
 
             dgvRecentReserve.DataSource = recent10;
@@ -100,9 +113,10 @@ namespace HotelReservation.UI.FrontDesk
             dgvRecentReserve.Columns["Status"].HeaderText = "Status";
             dgvRecentReserve.Columns["ActivityDate"].HeaderText = "Date & Time";
 
+            dgvRecentReserve.Columns["RoomNumber"].FillWeight = 80;
+            dgvRecentReserve.Columns["RoomTypeName"].FillWeight = 150;
             dgvRecentReserve.Columns["ActivityDate"].DefaultCellStyle.Format = DateTimeFormat;
 
-            // Orange = Reserved, Green = Checked-In, Red = Checked-Out
             foreach (DataGridViewRow row in dgvRecentReserve.Rows)
             {
                 string status = row.Cells["Status"].Value?.ToString();

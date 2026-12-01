@@ -424,18 +424,37 @@ namespace HotelReservation.UI.Admin
         }
 
         // room list
+        // room list
         private void editToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (dgvRoomList.SelectedRows.Count > 0)
             {
                 DataGridViewRow row = dgvRoomList.SelectedRows[0];
 
+                string status = row.Cells["Status"].Value?.ToString()?.Trim() ?? "";
+
+                // Only Available and Under Maintenance rooms can be edited
+                bool editable =
+                    status.Equals("Available", StringComparison.OrdinalIgnoreCase) ||
+                    status.Equals("Under Maintenance", StringComparison.OrdinalIgnoreCase);
+
+                if (!editable)
+                {
+                    MessageBox.Show(
+                        $"This room is currently \"{status}\" and cannot be edited.\n" +
+                        "Only rooms that are Available or Under Maintenance can be edited.",
+                        "Cannot Edit Room",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
                 selectedRoomID = Convert.ToInt32(row.Cells["RoomID"].Value);
 
                 txtRoomNumber.Text = row.Cells["RoomNumber"].Value.ToString();
                 cmbRoomType.Text = row.Cells["RoomTypeName"].Value.ToString();
-                cmbStatus.Text = row.Cells["Status"].Value.ToString();
-                txtDescription.Text = row.Cells["Description"].Value?.ToString() ?? "";   // was missing
+                cmbStatus.Text = status;
+                txtDescription.Text = row.Cells["Description"].Value?.ToString() ?? "";
 
                 SetRoomPanelReadOnly(false);        // this already enables cmbStatus
                 btnRoomAdd.Text = "Update";
@@ -445,7 +464,6 @@ namespace HotelReservation.UI.Admin
                 pnlRoom.Visible = true;
             }
         }
-
         private void deleteToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (dgvRoomList.SelectedRows.Count > 0)

@@ -159,3 +159,10 @@ WHERE r.ReservationID = 3018
           WHERE c.ReservationID = r.ReservationID
             AND c.ChargeType = 'Overdue'
       );
+
+/*UPDATE Reservations
+SET CheckInDate  = '2026-11-28 13:00:00',
+    CheckOutDate = '2026-12-01 12:00:00'
+WHERE ReservationID = 4;
+
+	SELECT * FROM Reservations;*/
