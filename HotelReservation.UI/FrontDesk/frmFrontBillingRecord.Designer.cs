@@ -257,9 +257,9 @@
             label1.ForeColor = Color.White;
             label1.Location = new Point(32, 36);
             label1.Name = "label1";
-            label1.Size = new Size(226, 36);
+            label1.Size = new Size(236, 36);
             label1.TabIndex = 81;
-            label1.Text = "Billing Records";
+            label1.Text = "Booked Records";
             // 
             // btnPrint
             // 
